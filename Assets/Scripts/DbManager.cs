@@ -59,12 +59,20 @@ public class DbManager : MonoBehaviour
         if (Db != null) Db.Close();
     }
 
-    // ---------- Import ----------
+    private class DaneGeoNames
+    {
+        public float Lat;
+        public float Lon;
+        public string Strefa;
+        public string KodKraju;
+        public long LiczbaLudnosci;
+    }
 
+    // ---------- Import ----------
     void ImportMiast(string sciezka)
     {
         // Wspó³rzêdne z GeoNames (cities15000.txt), ³¹czone po geonameid
-        var wspolrzedne = new Dictionary<int, Vector2>();
+        var daneGeo = new Dictionary<int, DaneGeoNames>();
         string geo = Path.Combine(Application.streamingAssetsPath, "cities15000.txt");
         if (File.Exists(geo))
         {
@@ -75,9 +83,16 @@ public class DbManager : MonoBehaviour
                 if (!int.TryParse(p[0], out int id)) continue;
                 if (!float.TryParse(p[4], NumberStyles.Float, Inv, out float la)) continue;
                 if (!float.TryParse(p[5], NumberStyles.Float, Inv, out float lo)) continue;
-                wspolrzedne[id] = new Vector2(la, lo);
+                if (!long.TryParse(p[14], out long ludnosc)) continue;
+                daneGeo[id] = new DaneGeoNames
+                {
+                    Lat = la,
+                    Lon = lo,
+                    KodKraju = p[8],
+                    LiczbaLudnosci = ludnosc,
+                };
             }
-            Debug.Log("Wczytano wspó³rzêdne GeoNames: " + wspolrzedne.Count);
+            Debug.Log("Wczytano dane GeoNames: " + daneGeo.Count);
         }
         else
         {
@@ -101,11 +116,14 @@ public class DbManager : MonoBehaviour
                 Region = Pierwsze(w, "subcountry") ?? ""
             };
 
-            if (gid > 0 && wspolrzedne.TryGetValue(gid, out Vector2 v))
+            if (gid > 0 && daneGeo.TryGetValue(gid, out DaneGeoNames d))
             {
                 m.MaWspolrzedne = true;
-                m.Lat = v.x;
-                m.Lon = v.y;
+                m.Lat = d.Lat;
+                m.Lon = d.Lon;
+                m.Strefa = d.Strefa;
+                m.KodKraju = d.KodKraju;
+                m.LiczbaLudnosci = d.LiczbaLudnosci;
                 zWspolrzednymi++;
             }
             lista.Add(m);
