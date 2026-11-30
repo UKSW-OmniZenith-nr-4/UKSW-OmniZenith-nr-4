@@ -68,18 +68,68 @@ public class DbManager : MonoBehaviour
         public long LiczbaLudnosci;
     }
 
+    Dictionary<string, string> WczytajKontynenty()
+    {
+        var kontynenty = new Dictionary<string, string>();
+
+        string sciezka = Path.Combine(Application.streamingAssetsPath, "countryInfo.txt");
+
+        if (!File.Exists(sciezka))
+        {
+            Debug.LogError("Brak pliku countryInfo.txt");
+            return kontynenty;
+        }
+
+        foreach (string linia in File.ReadLines(sciezka))
+        {
+            if(string.IsNullOrWhiteSpace(linia) || linia.StartsWith("#"))
+            {
+                continue;
+            }
+
+            string[] p = linia.Split('\t'); // podzia³ linii na kolumny oddzielone tabulatorem
+
+            if(p.Length < 9) // rekordy z niewystarczajac¹ liczb¹ kolumn zostan¹ pominiête
+            {
+                continue;
+            }
+
+            kontynenty[p[0]] = p[8]; // przypisanie kontynentu (p[8]) do kodu kraju (p[0])
+        }
+
+        Debug.Log("Wczytano kontynenty dla krajów: " + kontynenty.Count);
+
+        return kontynenty;
+    }
+
+    string NazwaKontynentu(string kod)
+    {
+        switch (kod)
+        {
+            case "AF": return "Afryka";
+            case "AS": return "Azja";
+            case "NA": return "Ameryka Pó³nocna";
+            case "SA": return "Ameryka Po³udniowa";
+            case "OC": return "Australia i Oceania";
+            case "AN": return "Antarktyda";
+            case "EU": return "Europa";
+            default: return "";
+        }
+    }
+
     // ---------- Import ----------
     void ImportMiast(string sciezka)
     {
         // Wspó³rzêdne z GeoNames (cities15000.txt), ³¹czone po geonameid
         var daneGeo = new Dictionary<int, DaneGeoNames>();
+        var kontynenty = WczytajKontynenty();
         string geo = Path.Combine(Application.streamingAssetsPath, "cities15000.txt");
         if (File.Exists(geo))
         {
             foreach (string linia in File.ReadLines(geo))
             {
                 string[] p = linia.Split('\t');
-                if (p.Length < 6) continue;
+                if (p.Length < 19) continue;
                 if (!int.TryParse(p[0], out int id)) continue;
                 if (!float.TryParse(p[4], NumberStyles.Float, Inv, out float la)) continue;
                 if (!float.TryParse(p[5], NumberStyles.Float, Inv, out float lo)) continue;
@@ -90,6 +140,7 @@ public class DbManager : MonoBehaviour
                     Lon = lo,
                     KodKraju = p[8],
                     LiczbaLudnosci = ludnosc,
+                    Strefa = p[17]
                 };
             }
             Debug.Log("Wczytano dane GeoNames: " + daneGeo.Count);
@@ -124,6 +175,10 @@ public class DbManager : MonoBehaviour
                 m.Strefa = d.Strefa;
                 m.KodKraju = d.KodKraju;
                 m.LiczbaLudnosci = d.LiczbaLudnosci;
+                if(kontynenty.TryGetValue(d.KodKraju, out string kodKontynentu))
+                {
+                    m.Kontynent = NazwaKontynentu(kodKontynentu);
+                }
                 zWspolrzednymi++;
             }
             lista.Add(m);
