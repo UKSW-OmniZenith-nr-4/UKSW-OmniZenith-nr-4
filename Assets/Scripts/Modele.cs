@@ -12,6 +12,10 @@ public class Miasto
     public bool MaWspolrzedne { get; set; }
     public float Lat { get; set; }
     public float Lon { get; set; }
+    public string Strefa {  get; set; }
+    public string KodKraju {  get; set; }
+    public string Kontynent {  get; set; }
+    public long LiczbaLudnosci { get; set; }
 }
 
 public class Gwiazda
