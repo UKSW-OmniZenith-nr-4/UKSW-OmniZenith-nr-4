@@ -164,6 +164,59 @@ public class DbManager : MonoBehaviour
         return daneGeo;
     }
 
+    // Sprawdzenie kompletnoœci i poprawnoœci danych maist w bazie 
+    bool WalidujMiasta()
+    {
+        var miasta = Db.Table<Miasto>().ToList();
+
+        int brakWspolrzednych = 0;
+        int brakStrefy = 0;
+        int brakKoduKraju = 0;
+        int brakKontynentu = 0;
+        int niepoprawnaLudnosc = 0;
+        int brakNazwyLubKraju = 0;
+
+        foreach(var m in miasta)
+        {
+            if(string.IsNullOrWhiteSpace(m.Nazwa) || string.IsNullOrWhiteSpace(m.Kraj))
+            {
+                brakNazwyLubKraju++;
+            }
+
+            if(!m.MaWspolrzedne || float.IsNaN(m.Lat) || float.IsNaN(m.Lon) || m.Lat < -90 || m.Lat > 90 || m.Lon < -180 || m.Lon > 180)
+            {
+                brakWspolrzednych++;
+            }
+
+            if (string.IsNullOrWhiteSpace(m.Strefa))
+            {
+                brakStrefy++;
+            }
+
+            if (string.IsNullOrWhiteSpace(m.KodKraju))
+            {
+                brakKoduKraju++;
+            }
+
+            if (string.IsNullOrWhiteSpace(m.Kontynent))
+            {
+                brakKontynentu++;
+            }
+
+            if(m.LiczbaLudnosci <= 0)
+            {
+                niepoprawnaLudnosc++;
+            }
+        }
+
+        // Raport danych
+        Debug.Log("Raport walidacji miast:" + "\nLiczba miast: " + miasta.Count + "\nBrak nazwy lub kraju: " + brakNazwyLubKraju + "\nBrak poprawnych wspó³rzêdnych: " + brakWspolrzednych + "\nBrak strefy czasowej: " + brakStrefy + "\nBrak kodu kraju: " + brakKoduKraju + "\nBrak kontynentu: " + brakKontynentu + "\nNiepoprawna liczba ludnoœci: " + niepoprawnaLudnosc);
+
+        // zwraca true, je¿eli qwszystkie wymagane dane s¹ kompletne i spe³niaj¹ warunki walidacji
+        return miasta.Count > 0 && brakNazwyLubKraju == 0 && brakWspolrzednych == 0 && brakStrefy == 0 && brakKoduKraju == 0 && brakKontynentu == 0 && niepoprawnaLudnosc == 0;
+    }
+
+    // Uzupe³nia nowe pola istniej¹cych miast bez zmiany ich identyfikatorów
     void MigracjaMiast()
     {
         var daneGeo = WczytajDaneGeoNames();
