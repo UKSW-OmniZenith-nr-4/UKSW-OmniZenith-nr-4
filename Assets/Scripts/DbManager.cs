@@ -75,6 +75,9 @@ public class DbManager : MonoBehaviour
         if (Db.Table<Miasto>().Count() == 0)
             ImportMiast(Path.Combine(sa, "cities.csv"));
         AktualizujBaze(); // aktualizacja bazy danych do wymaganej wersji 
+        #if UNITY_EDITOR
+            TestujMiasta(); // test
+        #endif
         if (Db.Table<Gwiazda>().Count() == 0)
             ImportHyg(Path.Combine(sa, "hyg.csv"));
         if (Db.Table<Konstelacja>().Count() == 0)
@@ -198,6 +201,37 @@ public class DbManager : MonoBehaviour
 
         return daneGeo;
     }
+
+    // Test: Sprawdza poprawnoœæ danych Warszawy i Sydney
+    void TestujMiasta()
+    {
+        bool testKompletnosci = WalidujMiasta();
+
+        Debug.Assert(testKompletnosci,
+            "Test kompletnoœci danych miast nie powiód³ siê");
+
+        Debug.Log("Test kompletnoœci danych miast: " +
+                  (testKompletnosci ? "OK" : "B£¥D"));
+
+        var warszawa = Db.Table<Miasto>()
+            .Where(m => m.GeonameId == 756135)
+            .FirstOrDefault();
+
+        var sydney = Db.Table<Miasto>()
+            .Where(m => m.GeonameId == 2147714)
+            .FirstOrDefault();
+
+        bool testWarszawy = warszawa != null && warszawa.Strefa == "Europe/Warsaw" && warszawa.KodKraju == "PL" && warszawa.Kontynent == "Europa";
+
+        bool testSydney = sydney != null && sydney.Strefa == "Australia/Sydney" && sydney.KodKraju == "AU" && sydney.Kontynent == "Australia i Oceania";
+
+        Debug.Assert(testWarszawy, "Test Warszawy nie powiód³ siê");
+        Debug.Assert(testSydney, "Test Sydney nie powiód³ siê");
+
+        Debug.Log("Test Warszawy: " + (testWarszawy ? "OK" : "B£¥D"));
+        Debug.Log("Test Sydney: " + (testSydney ? "OK" : "B£¥D"));
+    }
+
 
     // Sprawdzenie kompletnoœci i poprawnoœci danych maist w bazie 
     bool WalidujMiasta()
