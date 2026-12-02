@@ -5,6 +5,7 @@ using System.IO;
 using System.Text;
 using Newtonsoft.Json.Linq;
 using SQLite;
+using UnityEditor;
 using UnityEngine;
 
 public class DbManager : MonoBehaviour
@@ -16,12 +17,52 @@ public class DbManager : MonoBehaviour
     public SQLiteConnection Db { get; private set; }
 
     static readonly CultureInfo Inv = CultureInfo.InvariantCulture;
+    private const int WersjaBazy = 1; // aktualna wersja bazy danych
+
+    int PobierzWersjeBazy()
+    {
+        return Db.ExecuteScalar<int>("PRAGMA user_version");
+    }
+
+    void UstawWersjeBazy(int wersja)
+    {
+        Db.Execute("PRAGMA user_version = " + wersja);
+    }
+
+    // Aktualizuje bazê danych do wymaganej wersji
+    void AktualizujBaze()
+    {
+        int aktualnaWersja = PobierzWersjeBazy();
+        // Baza posiada ju¿ wymagan¹ wersjê  
+        if (aktualnaWersja >= WersjaBazy)
+        {
+            return;
+        }
+        Debug.Log("Rozpoczêcie aktualizacji bazy danych");
+
+        // Migracja, walidacja i zmiana wersji w jednej transakcji 
+        Db.RunInTransaction(() =>
+        {
+            MigracjaMiast();
+
+            if (!WalidujMiasta())
+            {
+                throw new InvalidOperationException("Walidacja danych miast nie powiod³a siê");
+            }
+
+            UstawWersjeBazy(WersjaBazy);
+        });
+
+        Debug.Log("Baza danych zosta³a zaktualizowana do wersji " + WersjaBazy);
+    }
 
     void Awake()
     {
         string sciezkaDb = Path.Combine(Application.persistentDataPath, "dane.db");
         Debug.Log("Baza danych: " + sciezkaDb);
         Db = new SQLiteConnection(sciezkaDb);
+        int aktualnaWersja = PobierzWersjeBazy();
+        Debug.Log("Aktualna wersja bazy danych: " + aktualnaWersja);
 
         Db.CreateTable<Miasto>();
         Db.CreateTable<Gwiazda>();
@@ -33,6 +74,10 @@ public class DbManager : MonoBehaviour
         string sa = Application.streamingAssetsPath;
         if (Db.Table<Miasto>().Count() == 0)
             ImportMiast(Path.Combine(sa, "cities.csv"));
+        AktualizujBaze(); // aktualizacja bazy danych do wymaganej wersji 
+        #if UNITY_EDITOR
+            TestujMiasta(); // test
+        #endif
         if (Db.Table<Gwiazda>().Count() == 0)
             ImportHyg(Path.Combine(sa, "hyg.csv"));
         if (Db.Table<Konstelacja>().Count() == 0)
@@ -68,36 +113,234 @@ public class DbManager : MonoBehaviour
         public long LiczbaLudnosci;
     }
 
-    // ---------- Import ----------
-    void ImportMiast(string sciezka)
+    Dictionary<string, string> WczytajKontynenty()
+    {
+        var kontynenty = new Dictionary<string, string>();
+
+        string sciezka = Path.Combine(Application.streamingAssetsPath, "countryInfo.txt");
+
+        if (!File.Exists(sciezka))
+        {
+            Debug.LogError("Brak pliku countryInfo.txt");
+            return kontynenty;
+        }
+
+        foreach (string linia in File.ReadLines(sciezka))
+        {
+            if(string.IsNullOrWhiteSpace(linia) || linia.StartsWith("#"))
+            {
+                continue;
+            }
+
+            string[] p = linia.Split('\t'); // podzia³ linii na kolumny oddzielone tabulatorem
+
+            if(p.Length < 9) // rekordy z niewystarczajac¹ liczb¹ kolumn zostan¹ pominiête
+            {
+                continue;
+            }
+
+            kontynenty[p[0]] = p[8]; // przypisanie kontynentu (p[8]) do kodu kraju (p[0])
+        }
+
+        Debug.Log("Wczytano kontynenty dla krajów: " + kontynenty.Count);
+
+        return kontynenty;
+    }
+
+    string NazwaKontynentu(string kod)
+    {
+        switch (kod)
+        {
+            case "AF": return "Afryka";
+            case "AS": return "Azja";
+            case "NA": return "Ameryka Pó³nocna";
+            case "SA": return "Ameryka Po³udniowa";
+            case "OC": return "Australia i Oceania";
+            case "AN": return "Antarktyda";
+            case "EU": return "Europa";
+            default: return "";
+        }
+    }
+
+    Dictionary<int, DaneGeoNames> WczytajDaneGeoNames()
     {
         // Wspó³rzêdne z GeoNames (cities15000.txt), ³¹czone po geonameid
         var daneGeo = new Dictionary<int, DaneGeoNames>();
-        string geo = Path.Combine(Application.streamingAssetsPath, "cities15000.txt");
-        if (File.Exists(geo))
+        // Lista plików zawieraj¹cych dane miast
+        string[] pliki = { "cities15000.txt", "cities_supplement.txt" };
+
+        foreach (string plik in pliki)
         {
-            foreach (string linia in File.ReadLines(geo))
+            string sciezka = Path.Combine(Application.streamingAssetsPath, plik);
+
+            if (!File.Exists(sciezka))
+            {
+                Debug.LogError("Brak pliku: " + plik);
+                continue;
+            }
+            foreach (string linia in File.ReadLines(sciezka))
             {
                 string[] p = linia.Split('\t');
-                if (p.Length < 6) continue;
+                if (p.Length < 19) continue;
                 if (!int.TryParse(p[0], out int id)) continue;
                 if (!float.TryParse(p[4], NumberStyles.Float, Inv, out float la)) continue;
                 if (!float.TryParse(p[5], NumberStyles.Float, Inv, out float lo)) continue;
                 if (!long.TryParse(p[14], out long ludnosc)) continue;
+                if (daneGeo.ContainsKey(id)) continue;
                 daneGeo[id] = new DaneGeoNames
                 {
                     Lat = la,
                     Lon = lo,
                     KodKraju = p[8],
                     LiczbaLudnosci = ludnosc,
+                    Strefa = p[17]
                 };
             }
-            Debug.Log("Wczytano dane GeoNames: " + daneGeo.Count);
         }
-        else
+        Debug.Log("Wczytano dane GeoNames: " + daneGeo.Count);
+
+        return daneGeo;
+    }
+
+    // Test: Sprawdza poprawnoœæ danych Warszawy i Sydney
+    void TestujMiasta()
+    {
+        bool testKompletnosci = WalidujMiasta();
+
+        Debug.Assert(testKompletnosci,
+            "Test kompletnoœci danych miast nie powiód³ siê");
+
+        Debug.Log("Test kompletnoœci danych miast: " +
+                  (testKompletnosci ? "OK" : "B£¥D"));
+
+        var warszawa = Db.Table<Miasto>()
+            .Where(m => m.GeonameId == 756135)
+            .FirstOrDefault();
+
+        var sydney = Db.Table<Miasto>()
+            .Where(m => m.GeonameId == 2147714)
+            .FirstOrDefault();
+
+        bool testWarszawy = warszawa != null && warszawa.Strefa == "Europe/Warsaw" && warszawa.KodKraju == "PL" && warszawa.Kontynent == "Europa";
+
+        bool testSydney = sydney != null && sydney.Strefa == "Australia/Sydney" && sydney.KodKraju == "AU" && sydney.Kontynent == "Australia i Oceania";
+
+        Debug.Assert(testWarszawy, "Test Warszawy nie powiód³ siê");
+        Debug.Assert(testSydney, "Test Sydney nie powiód³ siê");
+
+        Debug.Log("Test Warszawy: " + (testWarszawy ? "OK" : "B£¥D"));
+        Debug.Log("Test Sydney: " + (testSydney ? "OK" : "B£¥D"));
+    }
+
+
+    // Sprawdzenie kompletnoœci i poprawnoœci danych maist w bazie 
+    bool WalidujMiasta()
+    {
+        var miasta = Db.Table<Miasto>().ToList();
+
+        int brakWspolrzednych = 0;
+        int brakStrefy = 0;
+        int brakKoduKraju = 0;
+        int brakKontynentu = 0;
+        int niepoprawnaLudnosc = 0;
+        int brakNazwyLubKraju = 0;
+
+        foreach(var m in miasta)
         {
-            Debug.LogWarning("Brak cities15000.txt w StreamingAssets, miasta bêd¹ bez wspó³rzêdnych");
+            if(string.IsNullOrWhiteSpace(m.Nazwa) || string.IsNullOrWhiteSpace(m.Kraj))
+            {
+                brakNazwyLubKraju++;
+            }
+
+            if(!m.MaWspolrzedne || float.IsNaN(m.Lat) || float.IsNaN(m.Lon) || m.Lat < -90 || m.Lat > 90 || m.Lon < -180 || m.Lon > 180)
+            {
+                brakWspolrzednych++;
+            }
+
+            if (string.IsNullOrWhiteSpace(m.Strefa))
+            {
+                brakStrefy++;
+            }
+
+            if (string.IsNullOrWhiteSpace(m.KodKraju))
+            {
+                brakKoduKraju++;
+            }
+
+            if (string.IsNullOrWhiteSpace(m.Kontynent))
+            {
+                brakKontynentu++;
+            }
+
+            if(m.LiczbaLudnosci < 0)
+            {
+                niepoprawnaLudnosc++;
+                Debug.LogWarning("Niepoprawna liczba ludnoœci: " + m.Nazwa + ", " + m.Kraj + ", GeonameId: " + m.GeonameId + ", Ludnoœæ: " + m.LiczbaLudnosci);
+            }
         }
+
+        // Raport danych
+        Debug.Log("Raport walidacji miast:" + "\nLiczba miast: " + miasta.Count + "\nBrak nazwy lub kraju: " + brakNazwyLubKraju + "\nBrak poprawnych wspó³rzêdnych: " + brakWspolrzednych + "\nBrak strefy czasowej: " + brakStrefy + "\nBrak kodu kraju: " + brakKoduKraju + "\nBrak kontynentu: " + brakKontynentu + "\nNiepoprawna liczba ludnoœci: " + niepoprawnaLudnosc);
+
+        // zwraca true, je¿eli qwszystkie wymagane dane s¹ kompletne i spe³niaj¹ warunki walidacji
+        return miasta.Count > 0 && brakNazwyLubKraju == 0 && brakWspolrzednych == 0 && brakStrefy == 0 && brakKoduKraju == 0 && brakKontynentu == 0 && niepoprawnaLudnosc == 0;
+    }
+
+    // Uzupe³nia nowe pola istniej¹cych miast bez zmiany ich identyfikatorów
+    void MigracjaMiast()
+    {
+        var daneGeo = WczytajDaneGeoNames();
+        var kontynenty = WczytajKontynenty();
+
+        if(daneGeo.Count == 0 || kontynenty.Count == 0)
+        {
+            throw new InvalidOperationException("Brak danych wymaganych do migracji miast");
+        }
+
+        var miasta = Db.Table<Miasto>().ToList();
+
+        int zaktualizowane = 0;
+        int brakDanych = 0;
+
+        // Aktualizacja rekordów
+        foreach (var m in miasta)
+            {
+            if (daneGeo.TryGetValue(m.GeonameId, out DaneGeoNames d))
+            {
+                // Aktualizacja wspó³rzêdnych geograficznych 
+                m.MaWspolrzedne = true;
+                m.Lat = d.Lat;
+                m.Lon = d.Lon;
+                // Uzupe³nienie nowych pól
+                m.Strefa = d.Strefa;
+                m.KodKraju = d.KodKraju;
+                m.LiczbaLudnosci = d.LiczbaLudnosci;
+
+                if (kontynenty.TryGetValue(d.KodKraju, out string kodKontynentu))
+                {
+                    m.Kontynent = NazwaKontynentu(kodKontynentu);
+                }
+
+                // Aktualizacja istniej¹cego rekordu 
+                Db.Update(m);
+                zaktualizowane++;
+            }
+            else
+            {
+                brakDanych++;
+
+                Debug.LogWarning("Brak danych GeoNames dla miasta: " + m.Nazwa + ", " + m.Kraj + ", GeonameId: " + m.GeonameId);
+            }
+        }
+
+        Debug.Log("Migracja miast: zaktualizowano " + zaktualizowane + ", brak dopasowania: " + brakDanych);
+    }
+
+    // ---------- Import ----------
+    void ImportMiast(string sciezka)
+    {
+        var kontynenty = WczytajKontynenty();
+        var daneGeo = WczytajDaneGeoNames();
 
         var lista = new List<Miasto>();
         int zWspolrzednymi = 0;
@@ -124,6 +367,10 @@ public class DbManager : MonoBehaviour
                 m.Strefa = d.Strefa;
                 m.KodKraju = d.KodKraju;
                 m.LiczbaLudnosci = d.LiczbaLudnosci;
+                if(kontynenty.TryGetValue(d.KodKraju, out string kodKontynentu))
+                {
+                    m.Kontynent = NazwaKontynentu(kodKontynentu);
+                }
                 zWspolrzednymi++;
             }
             lista.Add(m);
