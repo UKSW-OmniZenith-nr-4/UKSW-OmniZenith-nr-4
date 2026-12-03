@@ -11,7 +11,6 @@ using UnityEngine.UI;
 public class KatalogGwiazd : MonoBehaviour
 {
     [Header("Katalog")]
-    public float maksJasnosc = 6.5f;   // gwiazdy do tej jasnoœci trafiaj¹ do katalogu
     public int wierszeNaStronie = 10;
 
     [Header("Wygl¹d")]
@@ -66,7 +65,7 @@ public class KatalogGwiazd : MonoBehaviour
 
     void WczytajDane(DbManager dbm)
     {
-        float limit = maksJasnosc;
+        float limit = dbm.maksJasnosc;
         wszystkie = dbm.Db.Table<Gwiazda>()
             .Where(g => g.Mag <= limit)
             .OrderBy(g => g.Mag)

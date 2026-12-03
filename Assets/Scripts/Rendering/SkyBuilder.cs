@@ -9,7 +9,6 @@ public class SkyBuilder : MonoBehaviour
     public string miasto = "Warsaw";
     public double latitude = 52.23;
     public double longitude = 21.01;
-    public float maksMag = 6.5f;
 
     void Awake()
     {
@@ -61,7 +60,7 @@ public class SkyBuilder : MonoBehaviour
 
         Debug.Log($"SkyBuilder: {miasto} lat={latitude} lon={longitude}");
 
-            float maks = maksMag;
+            float maks = dbm.maksJasnosc;
         var gwiazdy = dbm.Db.Table<Gwiazda>()
             .Where(g => g.Mag <= maks && g.Mag > -20f)
             .ToList();

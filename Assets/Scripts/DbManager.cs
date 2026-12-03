@@ -12,7 +12,7 @@ public class DbManager : MonoBehaviour
 {
     // Gwiazdy ciemniejsze ni¿ ta wartoœæ nie bêd¹ importowane
     // (po zmianie usuñ plik dane.db, ¿eby import wykona³ siê od nowa)
-    public float maksJasnosc = 8f;
+    public float maksJasnosc = 6.2f;
 
     public SQLiteConnection Db { get; private set; }
 
