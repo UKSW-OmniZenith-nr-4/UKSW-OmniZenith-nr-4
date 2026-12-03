@@ -19,7 +19,7 @@ public class DbManager : MonoBehaviour
 
     static readonly CultureInfo Inv = CultureInfo.InvariantCulture;
     private const int WersjaBazy = 1; // aktualna wersja bazy danych
-    private const int WersjaSchematuKatalogu = 2; // aktualna wersja schematu katalogu gwiazd
+    private const int WersjaSchematuKatalogu = 3; // aktualna wersja schematu katalogu gwiazd
     int PobierzWersjeBazy()
     {
         return Db.ExecuteScalar<int>("PRAGMA user_version");
@@ -413,6 +413,10 @@ public class DbManager : MonoBehaviour
         int niepoprawnaJasnosc = 0;
         int pozaLimitem = 0;
         int niepoprawneWspolrzedne = 0;
+        int duplikatyHip = 0;
+        int brakHip = 0;
+        int niepoprawnyHip = 0;
+        var wykorzystaneHip = new HashSet<int>();
         foreach (var w in CzytajCsv(sciezka))
         {
             // Walidacja jasnoœci obserwowanej 
@@ -446,9 +450,33 @@ public class DbManager : MonoBehaviour
             float.TryParse(Pierwsze(w, "x"), NumberStyles.Float, Inv, out float x);
             float.TryParse(Pierwsze(w, "y"), NumberStyles.Float, Inv, out float y);
             float.TryParse(Pierwsze(w, "z"), NumberStyles.Float, Inv, out float z);
-            int.TryParse(Pierwsze(w, "hip"), out int hip);
+            // Walidacja identyfikatora HIP 
+            string tekstHip = Pierwsze(w, "hip");
+            int hip = 0;
+            if (!string.IsNullOrWhiteSpace(tekstHip))
+            {
+                if(!int.TryParse(tekstHip, out hip) || hip < 0)
+                {
+                    niepoprawnyHip++;
+                    continue;
+                }
+            }
 
-            float? ci = LiczbaLubNull(Pierwsze(w, "ci"));
+            // Wykrywanie powtarzaj¹cych siê identyfikatorów HIP
+            if(hip > 0)
+            {
+                if (!wykorzystaneHip.Add(hip))
+                {
+                    duplikatyHip++;
+                    continue;
+                }
+            }
+            else
+            {
+                brakHip++;
+            }
+
+                float? ci = LiczbaLubNull(Pierwsze(w, "ci"));
             float? dist = LiczbaLubNull(Pierwsze(w, "dist"));
             float? absmag = LiczbaLubNull(Pierwsze(w, "absmag"));
 
@@ -493,7 +521,11 @@ public class DbManager : MonoBehaviour
             + "\nZaimportowane rekordy: " + lista.Count
             + "\nNiepoprawna jasnoœæ: " + niepoprawnaJasnosc
             + "\nGwiazdy poza limitem: " + pozaLimitem
-            + "\nNiepoprawne wspó³rzêdne: " + niepoprawneWspolrzedne);
+            + "\nNiepoprawne wspó³rzêdne: " + niepoprawneWspolrzedne
+            + "\nNiepoprawne identyfikatory HIP: " + niepoprawnyHip
+            + "\nDuplikaty HIP: " + duplikatyHip
+            + "\nZaimportowane gwiazdy bez HIP: " + brakHip
+            + "\n£¹cznie pominiête rekordy: " + (niepoprawnaJasnosc + pozaLimitem + niepoprawneWspolrzedne + niepoprawnyHip + duplikatyHip));
     }
 
     void ImportStellarium(string folder)
