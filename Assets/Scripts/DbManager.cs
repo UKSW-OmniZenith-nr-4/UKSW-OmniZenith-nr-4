@@ -19,7 +19,7 @@ public class DbManager : MonoBehaviour
 
     static readonly CultureInfo Inv = CultureInfo.InvariantCulture;
     private const int WersjaBazy = 1; // aktualna wersja bazy danych
-    private const int WersjaSchematuKatalogu = 1; // aktualna wersja schematu katalogu gwiazd
+    private const int WersjaSchematuKatalogu = 2; // aktualna wersja schematu katalogu gwiazd
     int PobierzWersjeBazy()
     {
         return Db.ExecuteScalar<int>("PRAGMA user_version");
@@ -410,13 +410,39 @@ public class DbManager : MonoBehaviour
     void ImportHyg(string sciezka)
     {
         var lista = new List<Gwiazda>();
+        int niepoprawnaJasnosc = 0;
+        int pozaLimitem = 0;
+        int niepoprawneWspolrzedne = 0;
         foreach (var w in CzytajCsv(sciezka))
         {
-            if (!float.TryParse(Pierwsze(w, "mag"), NumberStyles.Float, Inv, out float mag)) continue;
-            if (mag > maksJasnosc) continue;
+            // Walidacja jasnoœci obserwowanej 
+            if(!float.TryParse(Pierwsze(w, "mag"), NumberStyles.Float, Inv, out float mag) || float.IsNaN(mag) || float.IsInfinity(mag) || mag <= -20f)
+            {
+                niepoprawnaJasnosc++;
+                continue;
+            } 
+            // Pominiêcie gwiazd ciemniejszych ni¿ ustalony limit
+            if(mag > maksJasnosc)
+            {
+                pozaLimitem++;
+                continue;
+            }
 
-            float.TryParse(Pierwsze(w, "ra"), NumberStyles.Float, Inv, out float ra);
-            float.TryParse(Pierwsze(w, "dec"), NumberStyles.Float, Inv, out float dec);
+            // Walidacja wspó³rzêdnych astronomicznych
+            if (!float.TryParse(Pierwsze(w, "ra"), NumberStyles.Float, Inv, out float ra)
+                || !float.TryParse(Pierwsze(w, "dec"), NumberStyles.Float, Inv, out float dec)
+                || float.IsNaN(ra)
+                || float.IsInfinity(ra)
+                || float.IsNaN(dec)
+                || float.IsInfinity(dec)
+                || ra < 0f
+                || ra >= 24f
+                || dec < -90f
+                || dec > 90f)
+            {
+                niepoprawneWspolrzedne++;
+                continue;
+            }
             float.TryParse(Pierwsze(w, "x"), NumberStyles.Float, Inv, out float x);
             float.TryParse(Pierwsze(w, "y"), NumberStyles.Float, Inv, out float y);
             float.TryParse(Pierwsze(w, "z"), NumberStyles.Float, Inv, out float z);
@@ -463,6 +489,11 @@ public class DbManager : MonoBehaviour
 
         Debug.Log("Zaimportowano gwiazdy: " + lista.Count);
         Debug.Log("Zaktualizowano metadane katalogu gwiazd.");
+        Debug.Log("Raport walidacji gwiazd:"
+            + "\nZaimportowane rekordy: " + lista.Count
+            + "\nNiepoprawna jasnoœæ: " + niepoprawnaJasnosc
+            + "\nGwiazdy poza limitem: " + pozaLimitem
+            + "\nNiepoprawne wspó³rzêdne: " + niepoprawneWspolrzedne);
     }
 
     void ImportStellarium(string folder)
