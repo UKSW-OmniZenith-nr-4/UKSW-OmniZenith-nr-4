@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Globalization;
 using System.IO;
+using System.Reflection.Metadata.Ecma335;
 using System.Text;
 using Newtonsoft.Json.Linq;
 using SQLite;
@@ -10,8 +11,8 @@ using UnityEngine;
 
 public class DbManager : MonoBehaviour
 {
-    // Gwiazdy ciemniejsze ni¿ ta wartoœæ nie bêd¹ importowane
-    // (po zmianie usuñ plik dane.db, ¿eby import wykona³ siê od nowa)
+    // Maksymalna jasnoœæ obserwowana (mag) importowanych gwiazd
+    // Zmiana limitu powoduje automatyczny re-import przy uruchamieniu 
     public float maksJasnosc = 6.2f;
 
     public SQLiteConnection Db { get; private set; }
@@ -56,6 +57,18 @@ public class DbManager : MonoBehaviour
         Debug.Log("Baza danych zosta³a zaktualizowana do wersji " + WersjaBazy);
     }
 
+    // Sprawdza, czy katalog gwiazd wymaga ponownego importu
+    bool CzyWymagaReimportu()
+    {
+        var metadane = Db.Table<MetadaneKatalogGwiazd>()
+            .Where(m => m.Id == 1)
+            .FirstOrDefault();
+
+        int liczbaGwiazd = Db.Table<Gwiazda>().Count();
+
+        return metadane == null || liczbaGwiazd == 0 || metadane.WersjaSchematu != WersjaSchematuKatalogu || Mathf.Abs(metadane.LimitMag - maksJasnosc) > 0.0001f || metadane.LiczbaRekordow != liczbaGwiazd;
+    }
+
     void Awake()
     {
         string sciezkaDb = Path.Combine(Application.persistentDataPath, "dane.db");
@@ -71,16 +84,23 @@ public class DbManager : MonoBehaviour
         Db.CreateTable<OpisKultury>();
         Db.CreateTable<MetadaneKatalogGwiazd>();
 
-        // Import tylko przy pierwszym uruchomieniu (puste tabele)
+        // Import danych i aktualizacja katalogu gwiazd
         string sa = Application.streamingAssetsPath;
         if (Db.Table<Miasto>().Count() == 0)
             ImportMiast(Path.Combine(sa, "cities.csv"));
         AktualizujBaze(); // aktualizacja bazy danych do wymaganej wersji 
         #if UNITY_EDITOR
             TestujMiasta(); // test
-        #endif
-        if (Db.Table<Gwiazda>().Count() == 0)
+#endif
+        if (CzyWymagaReimportu())
+        {
+            Debug.Log("Rozpoczêcie importu katalogu gwiazd");
             ImportHyg(Path.Combine(sa, "hyg.csv"));
+        }
+        else
+        {
+            Debug.Log("Katalog gwiazd jest aktualny");
+        }
         if (Db.Table<Konstelacja>().Count() == 0)
             ImportStellarium(Path.Combine(sa, "stellarium"));
 
@@ -427,8 +447,22 @@ public class DbManager : MonoBehaviour
                 Z = z
             });
         }
-        Db.InsertAll(lista);
+        Db.RunInTransaction(() =>
+        {
+            Db.DeleteAll<Gwiazda>();
+            Db.InsertAll(lista, runInTransaction: false);
+
+            Db.InsertOrReplace(new MetadaneKatalogGwiazd
+            {
+                Id = 1,
+                WersjaSchematu = WersjaSchematuKatalogu,
+                LimitMag = maksJasnosc,
+                LiczbaRekordow = lista.Count
+            });
+        });
+
         Debug.Log("Zaimportowano gwiazdy: " + lista.Count);
+        Debug.Log("Zaktualizowano metadane katalogu gwiazd.");
     }
 
     void ImportStellarium(string folder)
