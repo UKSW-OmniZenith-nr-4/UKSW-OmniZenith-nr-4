@@ -18,7 +18,7 @@ public class DbManager : MonoBehaviour
 
     static readonly CultureInfo Inv = CultureInfo.InvariantCulture;
     private const int WersjaBazy = 1; // aktualna wersja bazy danych
-
+    private const int WersjaSchematuKatalogu = 1; // aktualna wersja schematu katalogu gwiazd
     int PobierzWersjeBazy()
     {
         return Db.ExecuteScalar<int>("PRAGMA user_version");
@@ -69,6 +69,7 @@ public class DbManager : MonoBehaviour
         Db.CreateTable<Konstelacja>();
         Db.CreateTable<LiniaKonstelacji>();
         Db.CreateTable<OpisKultury>();
+        Db.CreateTable<MetadaneKatalogGwiazd>();
 
         // Import tylko przy pierwszym uruchomieniu (puste tabele)
         string sa = Application.streamingAssetsPath;
