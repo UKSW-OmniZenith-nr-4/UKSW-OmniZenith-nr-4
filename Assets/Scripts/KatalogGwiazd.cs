@@ -29,6 +29,7 @@ public class KatalogGwiazd : MonoBehaviour
     Dictionary<string, string> nazwyKonstelacji = new Dictionary<string, string>();
     Gwiazda wybrana;
     int strona;
+    private DbManager dbManager;
 
     Font czcionka;
     GameObject panel;
@@ -46,21 +47,48 @@ public class KatalogGwiazd : MonoBehaviour
     {
         czcionka = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
 
-        var dbManager = FindFirstObjectByType<DbManager>();
-        if (dbManager == null || dbManager.Db == null)
+        dbManager = FindAnyObjectByType<DbManager>();
+
+        if (dbManager == null)
         {
-            Debug.LogWarning("KatalogGwiazd: nie znaleziono DbManager w scenie");
+            Debug.LogWarning("KatalogGwiazd: nie znaleziono DbManager w scenie.");
             return;
         }
+
+        // Oczekiwanie na gotowoœæ katalogu gwiazd 
+        if (dbManager.KatalogGotowy)
+        {
+            InicjalizujKatalog();
+        }
+        else
+        {
+            dbManager.KatalogWczytany += InicjalizujKatalog;
+        }
+    }
+
+    // Inicjalizacja katalogu po zakoñczeniu wczytywania danych 
+    void InicjalizujKatalog()
+    {
+        if (panel != null)
+            return;
 
         WczytajDane(dbManager);
         ZapewnijEventSystem();
         ZbudujPanel();
         ZbudujPrzyciskIkony();
-
         Filtruj("");
-        if (widoczne.Count > 0) Wybierz(widoczne[0]);
+        if (widoczne.Count > 0)
+            Wybierz(widoczne[0]);
+
         panel.SetActive(false);
+    }
+
+    void OnDestroy()
+    {
+        if(dbManager != null)
+        {
+            dbManager.KatalogWczytany -= InicjalizujKatalog;
+        }
     }
 
     void WczytajDane(DbManager dbm)

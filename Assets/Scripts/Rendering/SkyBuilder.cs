@@ -9,6 +9,7 @@ public class SkyBuilder : MonoBehaviour
     public string miasto = "Warsaw";
     public double latitude = 52.23;
     public double longitude = 21.01;
+    private DbManager dbManager;
 
     void Awake()
     {
@@ -17,7 +18,22 @@ public class SkyBuilder : MonoBehaviour
 
     void Start()
     {
-        PrzeliczNiebo();
+        dbManager = FindAnyObjectByType<DbManager>();
+        if (dbManager == null)
+        {
+            Debug.LogError("SkyBuilder: brak DbManager w scenie.");
+        }
+
+        // Oczekiwanie na gotowoœæ katalogu gwiazd 
+        if (dbManager.KatalogGotowy)
+        {
+            PrzeliczNiebo();
+        }
+        else
+        {
+            dbManager.KatalogWczytany += PrzeliczNiebo;
+        }
+        
     }
 
     void OnEnable()
@@ -30,12 +46,25 @@ public class SkyBuilder : MonoBehaviour
         City.Zmieniona -= PrzeliczNiebo;    
     }
 
+    void OnDestroy()
+    {
+        if(dbManager != null)
+        {
+            dbManager.KatalogWczytany -= PrzeliczNiebo;
+        }
+    }
+
     void PrzeliczNiebo()
     {
-        var dbm = FindFirstObjectByType<DbManager>();
+        var dbm = FindAnyObjectByType<DbManager>();
         if (dbm == null || dbm.Db == null)
         {
             Debug.LogError("SkyBuilder: brak DbManager w scenie");
+            return;
+        }
+        // Nie przeliczamy nieba przed zakoñczeniem wczytywania katalogu 
+        if (!dbm.KatalogGotowy)
+        {
             return;
         }
 
