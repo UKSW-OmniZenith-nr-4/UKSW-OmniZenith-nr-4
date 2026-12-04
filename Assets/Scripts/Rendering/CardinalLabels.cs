@@ -4,9 +4,9 @@ using UnityEngine;
 // Convention: North = +Z, East = +X, azimuth clockwise from north.
 public class CardinalLabels : MonoBehaviour
 {
-    public float groundY = -1.6f;
-    public float distance = 12f;
-    public float height = 0.8f;
+    public float groundY = -1.6f;      // Y of the Ground object
+    public float distance = 12f;       // distance from the observer, on the ground
+    public float height = 0.8f;        // label centre above the ground
     public float characterSize = 0.1f;
     public int fontSize = 64;
     public Color northColor = new Color(1f, 0.35f, 0.3f);
@@ -39,7 +39,7 @@ public class CardinalLabels : MonoBehaviour
         tm.color = color;
         tm.fontStyle = FontStyle.Bold;
 
-        Font f = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
+        Font f = UiFont.Get();
         tm.font = f;
         go.GetComponent<MeshRenderer>().sharedMaterial = f.material;
     }

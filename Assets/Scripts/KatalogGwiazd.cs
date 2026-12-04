@@ -45,7 +45,7 @@ public class KatalogGwiazd : MonoBehaviour
 
     void Start()
     {
-        czcionka = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
+        czcionka = UiFont.Get();
 
         var dbManager = FindFirstObjectByType<DbManager>();
         if (dbManager == null || dbManager.Db == null)

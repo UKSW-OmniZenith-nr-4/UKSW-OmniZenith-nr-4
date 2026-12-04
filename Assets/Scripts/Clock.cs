@@ -39,8 +39,8 @@ public class Clock : MonoBehaviour
         if (teraz.Second == ostatniaSekunda) return;
         ostatniaSekunda = teraz.Second;
 
-        tekstGodzina.text = teraz.ToString("HH:mm:ss", kultura);
-        tekstData.text = teraz.ToString("dddd, d MMMM yyyy", kultura);
+        tekstGodzina.text = "";
+        tekstData.text = teraz.ToString("HH:mm:ss", kultura) + "   " + teraz.ToString("dddd, d MMMM yyyy", kultura);
     }
 
     GameObject canvasObj;
@@ -93,7 +93,7 @@ public class Clock : MonoBehaviour
         rt.offsetMax = new Vector2(-20f, 0f);
 
         var t = obj.GetComponent<Text>();
-        t.font = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
+        t.font = UiFont.Get();
         t.fontSize = rozmiarCzcionki;
         t.color = kolorTekstu;
         t.alignment = wyrownanie;
