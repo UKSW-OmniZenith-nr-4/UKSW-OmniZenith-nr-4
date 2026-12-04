@@ -8,6 +8,8 @@ using Newtonsoft.Json.Linq;
 using SQLite;
 using UnityEditor;
 using UnityEngine;
+using System.Threading;
+using System.Threading.Tasks;
 
 public class DbManager : MonoBehaviour
 {
@@ -21,6 +23,10 @@ public class DbManager : MonoBehaviour
 
     // Zdarzenie informuj¹ce o zakoñczeniu przygotowania katalogu 
     public event Action KatalogWczytany;
+    // Mechanizm anulowania importu katalogu
+    private CancellationTokenSource anulowanieImportu;
+    // Informacja o niepowodzeniu wczytywania
+    public bool BladWczytywania { get; private set; }
 
     static readonly CultureInfo Inv = CultureInfo.InvariantCulture;
     private const int WersjaBazy = 1; // aktualna wersja bazy danych
@@ -81,8 +87,10 @@ public class DbManager : MonoBehaviour
         Debug.Log("Katalog gwiazd jest gotowy do u¿ycia.");
         KatalogWczytany?.Invoke();
     }
-    void Awake()
+    async void Awake()
     {
+        anulowanieImportu = new CancellationTokenSource();
+        CancellationToken token = anulowanieImportu.Token;
         string sciezkaDb = Path.Combine(Application.persistentDataPath, "dane.db");
         Debug.Log("Baza danych: " + sciezkaDb);
         Db = new SQLiteConnection(sciezkaDb);
@@ -104,15 +112,30 @@ public class DbManager : MonoBehaviour
         #if UNITY_EDITOR
             TestujMiasta(); // test
 #endif
-        if (CzyWymagaReimportu())
+        
+        try
         {
-            Debug.Log("Rozpoczêcie importu katalogu gwiazd");
-            ImportHyg(Path.Combine(sa, "hyg.csv"));
+            if (CzyWymagaReimportu()){
+                Debug.Log("Rozpoczêcie importu katalogu gwiazd.");
+                await ImportHyg(Path.Combine(sa, "hyg.csv"), token);
+                token.ThrowIfCancellationRequested();
+            }
+            else
+            {
+                Debug.Log("Katalog gwiazd jest aktualny.");
+            }
         }
-        else
+        catch(OperationCanceledException){
+            Debug.Log("Anulowano import katalogu gwiazd.");
+            return;
+        }
+        catch (Exception ex)
         {
-            Debug.Log("Katalog gwiazd jest aktualny");
+            BladWczytywania = true;
+            Debug.LogError("B³¹d importu katalogu gwiazd: " + ex.Message);
+            return;
         }
+
         if (Db.Table<Konstelacja>().Count() == 0)
             ImportStellarium(Path.Combine(sa, "stellarium"));
 
@@ -135,7 +158,17 @@ public class DbManager : MonoBehaviour
 
     void OnDestroy()
     {
-        if (Db != null) Db.Close();
+        if (anulowanieImportu != null)
+        {
+            anulowanieImportu.Cancel();
+            anulowanieImportu.Dispose();
+            anulowanieImportu = null;
+        }
+        if (Db != null)
+        {
+            Db.Close();
+            Db = null;
+        }
     }
 
     private class DaneGeoNames
@@ -424,7 +457,7 @@ public class DbManager : MonoBehaviour
         return null;
     }
 
-    List<Gwiazda> PrzygotujKatalogGwiazd(string sciezka, float limitMag)
+    List<Gwiazda> PrzygotujKatalogGwiazd(string sciezka, float limitMag, CancellationToken token)
     {
         var lista = new List<Gwiazda>();
         int niepoprawnaJasnosc = 0;
@@ -440,8 +473,10 @@ public class DbManager : MonoBehaviour
 
         foreach (var w in CzytajCsv(sciezka))
         {
+            // Przerwanie importu w przypadku anulowania operacji
+            token.ThrowIfCancellationRequested();
             // Walidacja jasnoœci obserwowanej 
-            if(!float.TryParse(Pierwsze(w, "mag"), NumberStyles.Float, Inv, out float mag) || float.IsNaN(mag) || float.IsInfinity(mag) || mag <= -20f)
+            if (!float.TryParse(Pierwsze(w, "mag"), NumberStyles.Float, Inv, out float mag) || float.IsNaN(mag) || float.IsInfinity(mag) || mag <= -20f)
             {
                 niepoprawnaJasnosc++;
                 continue;
@@ -579,13 +614,16 @@ public class DbManager : MonoBehaviour
         Debug.Log("Zaktualizowano metadane katalogu gwiazd.");
     }
 
-    // Przygotowanie i zapis katalogu gwiazd
-    void ImportHyg(string sciezka)
+    // Asynchroniczne przygotowanie i zapis katalogu gwiazd
+    async Task ImportHyg(string sciezka, CancellationToken token)
     {
         float limitMag = maksJasnosc;
 
-        var lista = PrzygotujKatalogGwiazd(sciezka, limitMag);
+        // Odczyt i walidacja danych w osobnym w¹tku
+        var lista = await Task.Run(() => PrzygotujKatalogGwiazd(sciezka, limitMag, token),token);
 
+        token.ThrowIfCancellationRequested();
+        // Zapis danych w g³ownym watku Unity 
         ZapiszKatalogGwiazd(lista, limitMag);
     }
 
