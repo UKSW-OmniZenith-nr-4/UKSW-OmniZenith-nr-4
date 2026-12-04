@@ -27,6 +27,11 @@ public class DbManager : MonoBehaviour
     private CancellationTokenSource anulowanieImportu;
     // Informacja o niepowodzeniu wczytywania
     public bool BladWczytywania { get; private set; }
+    // Aktualny postêp wczytywania katalogu (od 0 do 1)
+    public float PostepWczytywania { get; private set; } = 0f;
+
+    // Informacja o aktualnym etapie wczytywania
+    public string EtapWczytywania { get; private set; } = "Przygotowanie katalogu";
 
     static readonly CultureInfo Inv = CultureInfo.InvariantCulture;
     private const int WersjaBazy = 1; // aktualna wersja bazy danych
@@ -80,9 +85,17 @@ public class DbManager : MonoBehaviour
         return metadane == null || liczbaGwiazd == 0 || metadane.WersjaSchematu != WersjaSchematuKatalogu || Mathf.Abs(metadane.LimitMag - maksJasnosc) > 0.0001f || metadane.LiczbaRekordow != liczbaGwiazd;
     }
 
+    // Aktualizuje postêp i opis etapu wczytywania katalogu 
+    void AktualizujPostep(float postep, string etap)
+    {
+        PostepWczytywania = Mathf.Clamp01(postep); // wartoœæ postêpu od 0% do 100% 
+        EtapWczytywania = etap;
+    }
+
     // Informuje pozosta³e komponenty o gotowoœci katalogu 
     void ZakonczWczytywanieKatalogu()
     {
+        AktualizujPostep(1f, "Katalog gwiazd gotowy");
         KatalogGotowy = true;
         Debug.Log("Katalog gwiazd jest gotowy do u¿ycia.");
         KatalogWczytany?.Invoke();
@@ -126,12 +139,14 @@ public class DbManager : MonoBehaviour
             }
         }
         catch(OperationCanceledException){
+            AktualizujPostep(PostepWczytywania, "Anulowano import katalogu.");
             Debug.Log("Anulowano import katalogu gwiazd.");
             return;
         }
         catch (Exception ex)
         {
             BladWczytywania = true;
+            AktualizujPostep(PostepWczytywania, "B³¹d wczytywania katalogu");
             Debug.LogError("B³¹d importu katalogu gwiazd: " + ex.Message);
             return;
         }
@@ -457,7 +472,7 @@ public class DbManager : MonoBehaviour
         return null;
     }
 
-    List<Gwiazda> PrzygotujKatalogGwiazd(string sciezka, float limitMag, CancellationToken token)
+    List<Gwiazda> PrzygotujKatalogGwiazd(string sciezka, float limitMag, CancellationToken token, IProgress<float> postep)
     {
         var lista = new List<Gwiazda>();
         int niepoprawnaJasnosc = 0;
@@ -471,7 +486,7 @@ public class DbManager : MonoBehaviour
         int brakJasnosciAbsolutnej = 0;
         int brakWskaznikaBarwy = 0;
 
-        foreach (var w in CzytajCsv(sciezka))
+        foreach (var w in CzytajCsv(sciezka, postep))
         {
             // Przerwanie importu w przypadku anulowania operacji
             token.ThrowIfCancellationRequested();
@@ -618,13 +633,41 @@ public class DbManager : MonoBehaviour
     async Task ImportHyg(string sciezka, CancellationToken token)
     {
         float limitMag = maksJasnosc;
+        AktualizujPostep(0.05f, "Odczyt i walidacja katalogu");
+
+        // Przekazywanie postêpu do g³ównego w¹tku Unity 
+        IProgress<float> postep = new Progress<float>(wartosc =>
+        {
+            if (token.IsCancellationRequested || BladWczytywania || KatalogGotowy || PostepWczytywania >= 0.85f)
+            {
+                return;
+            }
+
+            float aktualnyPostep = 0.05f + Mathf.Clamp01(wartosc) * 0.8f;
+
+            AktualizujPostep(Mathf.Max(PostepWczytywania, aktualnyPostep), "Odczyt i walidacja katalogu");
+        });
 
         // Odczyt i walidacja danych w osobnym w¹tku
-        var lista = await Task.Run(() => PrzygotujKatalogGwiazd(sciezka, limitMag, token),token);
+        var lista = await Task.Run(() => PrzygotujKatalogGwiazd(sciezka, limitMag, token, postep), token);
 
         token.ThrowIfCancellationRequested();
+        AktualizujPostep(0.85f, "Zapis katalogu do bazy danych");
+
+        // Umo¿liwienie odœwie¿enia interfejsu
+        await Awaitable.NextFrameAsync(token);
+
+        token.ThrowIfCancellationRequested();
+
         // Zapis danych w g³ownym watku Unity 
         ZapiszKatalogGwiazd(lista, limitMag);
+
+        AktualizujPostep(0.95f, "Finalizacja wczytywania");
+
+        // Umo¿liwienie odœwie¿enia interfejsu
+        await Awaitable.NextFrameAsync(token);
+
+        token.ThrowIfCancellationRequested();
     }
 
     void ImportStellarium(string folder)
@@ -688,14 +731,23 @@ public class DbManager : MonoBehaviour
     }
 
     // Czyta CSV strumieniowo; wiersz = s³ownik (nag³ówek -> wartoœæ), bez rozró¿niania wielkoœci liter
-    IEnumerable<Dictionary<string, string>> CzytajCsv(string sciezka)
+    IEnumerable<Dictionary<string, string>> CzytajCsv(string sciezka, IProgress<float> postep = null)
     {
         using (var sr = new StreamReader(sciezka))
         {
+            long rozmiarPliku = sr.BaseStream.Length;
+            int liczbaWierszy = 0;
             string[] naglowki = ParsujLinie(sr.ReadLine());
             string linia;
             while ((linia = sr.ReadLine()) != null)
             {
+                liczbaWierszy++;
+                // Raportowanie postêpu co 500 wierszy
+                if (postep != null && rozmiarPliku > 0 && liczbaWierszy % 500 == 0)
+                {
+                    float wartosc = (float)sr.BaseStream.Position / rozmiarPliku;
+                    postep.Report(wartosc);
+                }
                 if (string.IsNullOrWhiteSpace(linia)) continue;
                 string[] pola = ParsujLinie(linia);
                 var d = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
@@ -703,6 +755,7 @@ public class DbManager : MonoBehaviour
                     d[naglowki[i].Trim()] = pola[i];
                 yield return d;
             }
+            postep?.Report(1f);
         }
     }
 
