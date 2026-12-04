@@ -19,7 +19,7 @@ public class DbManager : MonoBehaviour
 
     static readonly CultureInfo Inv = CultureInfo.InvariantCulture;
     private const int WersjaBazy = 1; // aktualna wersja bazy danych
-    private const int WersjaSchematuKatalogu = 3; // aktualna wersja schematu katalogu gwiazd
+    private const int WersjaSchematuKatalogu = 4; // aktualna wersja schematu katalogu gwiazd
     int PobierzWersjeBazy()
     {
         return Db.ExecuteScalar<int>("PRAGMA user_version");
@@ -401,9 +401,13 @@ public class DbManager : MonoBehaviour
         Debug.Log("Zaimportowano miasta: " + lista.Count + " (ze wspó³rzêdnymi: " + zWspolrzednymi + ")");
     }
 
+    // Zwraca poprawn¹ skoñczon¹ liczbê lub null
     float? LiczbaLubNull(string tekst)
     {
-        if (float.TryParse(tekst, NumberStyles.Float, Inv, out float v)) return v;
+        if (float.TryParse(tekst, NumberStyles.Float, Inv, out float v) && !float.IsNaN(v) && !float.IsInfinity(v))
+        {
+            return v;
+        }
         return null;
     }
 
@@ -417,6 +421,10 @@ public class DbManager : MonoBehaviour
         int brakHip = 0;
         int niepoprawnyHip = 0;
         var wykorzystaneHip = new HashSet<int>();
+        int brakOdleglosci = 0;
+        int brakJasnosciAbsolutnej = 0;
+        int brakWskaznikaBarwy = 0;
+
         foreach (var w in CzytajCsv(sciezka))
         {
             // Walidacja jasnoœci obserwowanej 
@@ -476,12 +484,25 @@ public class DbManager : MonoBehaviour
                 brakHip++;
             }
 
-                float? ci = LiczbaLubNull(Pierwsze(w, "ci"));
+            // Odczyt i walidacja pól opcjonalnych
+            float? ci = LiczbaLubNull(Pierwsze(w, "ci"));
             float? dist = LiczbaLubNull(Pierwsze(w, "dist"));
             float? absmag = LiczbaLubNull(Pierwsze(w, "absmag"));
 
-            // HYG oznacza brak paralaksy bardzo du¿¹ odleg³oœci¹ (>= 100000 pc)
-            if (dist.HasValue && dist.Value >= 99999f) { dist = null; absmag = null; }
+           // Walidacja odleg³oœci i uwzglêdnienie braku paralaksy w HYG 
+           if(!dist.HasValue || dist.Value <= 0f || dist.Value >= 99999f)
+            {
+                dist = null;
+                absmag = null;
+            }
+
+            // Statystyki dostepnoœci pól opcjonalnych 
+            if (!dist.HasValue)
+                brakOdleglosci++;
+            if (!absmag.HasValue)
+                brakJasnosciAbsolutnej++;
+            if (!ci.HasValue)
+                brakWskaznikaBarwy++;
 
             lista.Add(new Gwiazda
             {
@@ -501,6 +522,13 @@ public class DbManager : MonoBehaviour
                 Z = z
             });
         }
+
+        // Zabezpieczenie przed zast¹pieniem katalogu pust¹ list¹ 
+        if(lista.Count == 0)
+        {
+            throw new InvalidOperationException("Import katalogu gwiazd nie zwróci³ ¿adnych rekordów.");
+        }
+
         Db.RunInTransaction(() =>
         {
             Db.DeleteAll<Gwiazda>();
@@ -525,6 +553,9 @@ public class DbManager : MonoBehaviour
             + "\nNiepoprawne identyfikatory HIP: " + niepoprawnyHip
             + "\nDuplikaty HIP: " + duplikatyHip
             + "\nZaimportowane gwiazdy bez HIP: " + brakHip
+            + "\nGwiazdy bez odleg³oœci: " + brakOdleglosci
+            + "\nGwiazdy bez jasnoœci absolutnej: " + brakJasnosciAbsolutnej
+            + "\nGwiazdy bez wskaŸnika barwy: " + brakWskaznikaBarwy
             + "\n£¹cznie pominiête rekordy: " + (niepoprawnaJasnosc + pozaLimitem + niepoprawneWspolrzedne + niepoprawnyHip + duplikatyHip));
     }
 
