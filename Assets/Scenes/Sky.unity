@@ -675,9 +675,9 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 2d6d986989956a14abe3f9ae713c4f86, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::Zegar
-  wysokoscPaska: 50
-  rozmiarCzcionki: 26
-  kolorTla: {r: 0, g: 0, b: 0, a: 0.6}
+  wysokoscPaska: 80
+  rozmiarCzcionki: 30
+  kolorTla: {r: 0, g: 0, b: 0, a: 0}
   kolorTekstu: {r: 1, g: 1, b: 1, a: 1}
 --- !u!4 &966988943
 Transform:
@@ -1264,14 +1264,6 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: ea70e7613f756704eac013a9498f661c, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::StarField
-  radius: 100
-  minSizeDeg: 0.04
-  maxSizeDeg: 0.3
-  haloScale: 10
-  faintMagnitude: 6.5
-  brightMagnitude: -1.5
-  colorSaturation: 3.5
-  useRandomTest: 0
 --- !u!23 &1351549055
 MeshRenderer:
   m_ObjectHideFlags: 0
@@ -1372,14 +1364,6 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: f7e7c5ddc870542449885cd6532e7062, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::StarField
-  radius: 100
-  minSizeDeg: 0.04
-  maxSizeDeg: 0.3
-  haloScale: 10
-  faintMagnitude: 6.5
-  brightMagnitude: -1.5
-  colorSaturation: 3.5
-  useRandomTest: 0
 --- !u!114 &1351549060
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -1520,25 +1504,6 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: d64d95bcac8652849ba08cf1ba0e927b, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::BottomButtons
-  size: 85
-  spacing: 15
-  offsetY: 0
-  colorOn:
-    r: 1
-    g: 0.82
-    b: 0.35
-    a: 1
-  colorOff:
-    r: 0.22
-    g: 0.25
-    b: 0.32
-    a: 1
-  treesOn: {fileID: 21300000, guid: c322a9ad8c67aa04c8591ff169f88322, type: 3}
-  treesOff: {fileID: 0}
-  linesOn: {fileID: 21300000, guid: fedb777ed5c73cb43b22819ab30fcdb4, type: 3}
-  linesOff: {fileID: 0}
-  catalogOn: {fileID: 21300000, guid: 4ced5e6005539be4abe2f3db121ad69f, type: 3}
-  catalogOff: {fileID: 0}
 --- !u!4 &1978568327
 Transform:
   m_ObjectHideFlags: 0
