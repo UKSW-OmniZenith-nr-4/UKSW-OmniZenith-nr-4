@@ -424,7 +424,7 @@ public class DbManager : MonoBehaviour
         return null;
     }
 
-    void ImportHyg(string sciezka)
+    List<Gwiazda> PrzygotujKatalogGwiazd(string sciezka, float limitMag)
     {
         var lista = new List<Gwiazda>();
         int niepoprawnaJasnosc = 0;
@@ -447,7 +447,7 @@ public class DbManager : MonoBehaviour
                 continue;
             } 
             // Pominiêcie gwiazd ciemniejszych ni¿ ustalony limit
-            if(mag > maksJasnosc)
+            if(mag > limitMag)
             {
                 pozaLimitem++;
                 continue;
@@ -542,24 +542,8 @@ public class DbManager : MonoBehaviour
             throw new InvalidOperationException("Import katalogu gwiazd nie zwróci³ ¿adnych rekordów.");
         }
 
-        Db.RunInTransaction(() =>
-        {
-            Db.DeleteAll<Gwiazda>();
-            Db.InsertAll(lista, runInTransaction: false);
-
-            Db.InsertOrReplace(new MetadaneKatalogGwiazd
-            {
-                Id = 1,
-                WersjaSchematu = WersjaSchematuKatalogu,
-                LimitMag = maksJasnosc,
-                LiczbaRekordow = lista.Count
-            });
-        });
-
-        Debug.Log("Zaimportowano gwiazdy: " + lista.Count);
-        Debug.Log("Zaktualizowano metadane katalogu gwiazd.");
         Debug.Log("Raport walidacji gwiazd:"
-            + "\nZaimportowane rekordy: " + lista.Count
+            + "\nRekordy przygotowane do importu: " + lista.Count
             + "\nNiepoprawna jasnoœæ: " + niepoprawnaJasnosc
             + "\nGwiazdy poza limitem: " + pozaLimitem
             + "\nNiepoprawne wspó³rzêdne: " + niepoprawneWspolrzedne
@@ -570,6 +554,39 @@ public class DbManager : MonoBehaviour
             + "\nGwiazdy bez jasnoœci absolutnej: " + brakJasnosciAbsolutnej
             + "\nGwiazdy bez wskaŸnika barwy: " + brakWskaznikaBarwy
             + "\n£¹cznie pominiête rekordy: " + (niepoprawnaJasnosc + pozaLimitem + niepoprawneWspolrzedne + niepoprawnyHip + duplikatyHip));
+
+        return lista;
+    }
+
+    // Zapis zwalidowanego katalogu gwiazd do bazy danych 
+    void ZapiszKatalogGwiazd(List<Gwiazda> lista, float limitMag)
+    {
+        Db.RunInTransaction(() =>
+        {
+            Db.DeleteAll<Gwiazda>();
+            Db.InsertAll(lista, runInTransaction: false);
+
+            Db.InsertOrReplace(new MetadaneKatalogGwiazd
+            {
+                Id = 1,
+                WersjaSchematu = WersjaSchematuKatalogu,
+                LimitMag = limitMag,
+                LiczbaRekordow = lista.Count
+            });
+        });
+
+        Debug.Log("Zaimportowano gwiazdy: " + lista.Count);
+        Debug.Log("Zaktualizowano metadane katalogu gwiazd.");
+    }
+
+    // Przygotowanie i zapis katalogu gwiazd
+    void ImportHyg(string sciezka)
+    {
+        float limitMag = maksJasnosc;
+
+        var lista = PrzygotujKatalogGwiazd(sciezka, limitMag);
+
+        ZapiszKatalogGwiazd(lista, limitMag);
     }
 
     void ImportStellarium(string folder)
