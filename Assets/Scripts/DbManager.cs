@@ -16,6 +16,11 @@ public class DbManager : MonoBehaviour
     public float maksJasnosc = 6.2f;
 
     public SQLiteConnection Db { get; private set; }
+    // Informacja o gotowoœci katalogu gwiazd 
+    public bool KatalogGotowy { get; private set; } = false;
+
+    // Zdarzenie informuj¹ce o zakoñczeniu przygotowania katalogu 
+    public event Action KatalogWczytany;
 
     static readonly CultureInfo Inv = CultureInfo.InvariantCulture;
     private const int WersjaBazy = 1; // aktualna wersja bazy danych
@@ -69,6 +74,13 @@ public class DbManager : MonoBehaviour
         return metadane == null || liczbaGwiazd == 0 || metadane.WersjaSchematu != WersjaSchematuKatalogu || Mathf.Abs(metadane.LimitMag - maksJasnosc) > 0.0001f || metadane.LiczbaRekordow != liczbaGwiazd;
     }
 
+    // Informuje pozosta³e komponenty o gotowoœci katalogu 
+    void ZakonczWczytywanieKatalogu()
+    {
+        KatalogGotowy = true;
+        Debug.Log("Katalog gwiazd jest gotowy do u¿ycia.");
+        KatalogWczytany?.Invoke();
+    }
     void Awake()
     {
         string sciezkaDb = Path.Combine(Application.persistentDataPath, "dane.db");
@@ -118,6 +130,7 @@ public class DbManager : MonoBehaviour
         var syriusz2 = Db.Table<Gwiazda>().Where(g => g.Hip == 32349).FirstOrDefault();
         Debug.Log("Syriusz B-V: " + (syriusz2 != null && syriusz2.Ci.HasValue ? syriusz2.Ci.Value.ToString("0.000") : "brak") +
                   ", gwiazd z B-V: " + Db.Table<Gwiazda>().Where(g => g.Ci != null).Count());
+        ZakonczWczytywanieKatalogu();
     }
 
     void OnDestroy()
