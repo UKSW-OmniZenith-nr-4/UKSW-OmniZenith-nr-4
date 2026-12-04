@@ -13,15 +13,17 @@ public static class City
     public static string Nazwa { get; private set; } = "";
     public static float Lat { get; private set; }
     public static float Lon { get; private set; }
+    public static string Strefa { get; private set; } = "";
     public static bool Ustawiona { get; private set; }
 
     public static event Action Zmieniona;
 
-    public static void Ustaw(string nazwa, float lat, float lon)
+    public static void Ustaw(string nazwa, float lat, float lon, string strefa = "")
     {
         Nazwa = nazwa;
         Lat = lat;
         Lon = lon;
+        Strefa = strefa ?? "";
         Ustawiona = true;
         if (Zmieniona != null) Zmieniona.Invoke();
     }
@@ -31,6 +33,7 @@ public static class City
     {
         Zmieniona = null;
         Ustawiona = false;
+        Strefa = "";
     }
 }
 
@@ -111,6 +114,7 @@ public class Cities : MonoBehaviour
     class Miejsce
     {
         public string nazwa, kraj;
+        public string strefa;
         public float lat, lon;
         public int geonameId, kontynent;
     }
@@ -198,6 +202,7 @@ public class Cities : MonoBehaviour
             {
                 nazwa = najlepsze.Nazwa,
                 kraj = najlepsze.Kraj,
+                strefa = najlepsze.Strefa,
                 lat = najlepsze.Lat,
                 lon = najlepsze.Lon,
                 geonameId = najlepsze.GeonameId,
@@ -247,7 +252,7 @@ public class Cities : MonoBehaviour
     void UstawLokalizacje(Miejsce m)
     {
         biezaca = m;
-        City.Ustaw(m.nazwa, m.lat, m.lon);
+        City.Ustaw(m.nazwa, m.lat, m.lon, m.strefa);
 
         PlayerPrefs.SetInt(KluczPrefs, m.geonameId);
         PlayerPrefs.Save();
@@ -256,8 +261,8 @@ public class Cities : MonoBehaviour
         for (int i = 0; i < przyciski.Length; i++)
             przyciski[i].GetComponent<Image>().color = (miejsca[i] == biezaca) ? kolorWybranego : kolorWiersza;
 
-        Debug.Log("Wybrano lokalizacjê: " + m.nazwa + ", " + m.kraj + " (" + FormatWsp(m.lat, m.lon) + ")");
-    }
+        Debug.Log("Wybrano lokalizacjê: " + m.nazwa + ", " + m.kraj + " (" + FormatWsp(m.lat, m.lon) + ")" + ", strefa czasowa: " + City.Strefa);
+    } 
 
     void Wybierz(Miejsce m)
     {
