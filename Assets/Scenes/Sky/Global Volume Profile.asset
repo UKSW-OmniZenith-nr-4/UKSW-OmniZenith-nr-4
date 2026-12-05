@@ -21,10 +21,10 @@ MonoBehaviour:
     m_Value: 0.55
   intensity:
     m_OverrideState: 1
-    m_Value: 3
+    m_Value: 2
   scatter:
     m_OverrideState: 1
-    m_Value: 0.909
+    m_Value: 0.959
   clamp:
     m_OverrideState: 1
     m_Value: 65472
