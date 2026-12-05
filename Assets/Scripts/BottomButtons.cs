@@ -17,15 +17,26 @@ public class BottomButtons : MonoBehaviour
     public Sprite treesOff;
     public Sprite linesOn;
     public Sprite linesOff;
+    public Sprite namesOn;
+    public Sprite namesOff;
     public Sprite catalogOn;
     public Sprite catalogOff;
 
+    [Header("Tla (puste = bez zmian)")]
+    public Sprite citySprite;                          // tlo przycisku miasta
+    public Sprite clockSprite;                         // tlo bloku czas + data
+    public Vector2 clockSize = new Vector2(560f, 64f);
+    public float clockOffsetX = -10f;                  // odstep od prawej krawedzi
+    public float clockOffsetY = 0f;
+
+    bool cityDone, clockDone;
+
     Font font;
     GameObject trees;
-    MeshRenderer lines;
+    ConstellationLines cl;
 
-    Image treesBg, linesBg, starsBg;
-    Text treesTxt, linesTxt, starsTxt;
+    Image treesBg, linesBg, namesBg, starsBg;
+    Text treesTxt, linesTxt, namesTxt, starsTxt;
     KatalogGwiazd catalog;
     GameObject oldCatalogButton;
     System.Reflection.FieldInfo panelField;
@@ -38,11 +49,10 @@ public class BottomButtons : MonoBehaviour
         var tt = FindFirstObjectByType<TreesToggle>();
         if (tt != null) tt.enabled = false;               // hide old OnGUI button
 
-        var cl = FindFirstObjectByType<ConstellationLines>();
+        cl = FindFirstObjectByType<ConstellationLines>();
         if (cl != null)
         {
             cl.enabled = false;                            // hide old OnGUI button
-            lines = cl.GetComponent<MeshRenderer>();
         }
 
         catalog = FindFirstObjectByType<KatalogGwiazd>();
@@ -66,9 +76,10 @@ public class BottomButtons : MonoBehaviour
             canvasRoot.gameObject.AddComponent<GraphicRaycaster>();
 
         float step = size + spacing;
-        treesBg = MakeButton("BtnTrees", parent, -step, out treesTxt, ToggleTrees);
-        linesBg = MakeButton("BtnLines", parent, 0f, out linesTxt, ToggleLines);
-        starsBg = MakeButton("BtnStars", parent, step, out starsTxt, ToggleCatalog);
+        treesBg = MakeButton("BtnTrees", parent, -1.5f * step, out treesTxt, ToggleTrees);
+        linesBg = MakeButton("BtnLines", parent, -0.5f * step, out linesTxt, ToggleLines);
+        namesBg = MakeButton("BtnNames", parent, 0.5f * step, out namesTxt, ToggleNames);
+        starsBg = MakeButton("BtnStars", parent, 1.5f * step, out starsTxt, ToggleCatalog);
 
         Refresh();
     }
@@ -84,7 +95,13 @@ public class BottomButtons : MonoBehaviour
 
     void ToggleLines()
     {
-        if (lines != null) lines.enabled = !lines.enabled;
+        if (cl != null) cl.ToggleLines();
+        Refresh();
+    }
+
+    void ToggleNames()
+    {
+        if (cl != null) cl.ToggleNames();
         Refresh();
     }
 
@@ -104,6 +121,7 @@ public class BottomButtons : MonoBehaviour
     // Hide the old wide catalogue button once it exists, keep icon state in sync
     void Update()
     {
+        ApplyBackgrounds();
         if (oldCatalogButton == null)
         {
             oldCatalogButton = GameObject.Find("IkonaKatalog");
@@ -117,13 +135,45 @@ public class BottomButtons : MonoBehaviour
     }
     bool lastCatalogOpen;
 
+    // City button and clock/date block get their own sprite backgrounds
+    void ApplyBackgrounds()
+    {
+        if (!cityDone && citySprite != null)
+        {
+            var go = GameObject.Find("PrzyciskLokalizacji");
+            if (go != null)
+            {
+                var img = go.GetComponent<Image>();
+                if (img != null) { img.sprite = citySprite; img.type = Image.Type.Simple; img.color = Color.white; cityDone = true; }
+            }
+        }
+
+        if (!clockDone && clockSprite != null && Clock.PasekTransform != null)
+        {
+            var o = new GameObject("ClockBg", typeof(RectTransform), typeof(Image));
+            o.transform.SetParent(Clock.PasekTransform, false);
+            o.transform.SetAsFirstSibling();               // behind the time/date text
+            var rt = (RectTransform)o.transform;
+            rt.anchorMin = rt.anchorMax = rt.pivot = new Vector2(1f, 0.5f);
+            rt.anchoredPosition = new Vector2(clockOffsetX, clockOffsetY);
+            rt.sizeDelta = clockSize;
+            var img = o.GetComponent<Image>();
+            img.sprite = clockSprite;
+            img.raycastTarget = false;
+            clockDone = true;
+        }
+    }
+
     void Refresh()
     {
         bool t = trees != null && trees.activeSelf;
         Apply(treesBg, treesTxt, t, treesOn, treesOff, "Drzewa\n" + (t ? "ON" : "OFF"));
 
-        bool l = lines != null && lines.enabled;
-        Apply(linesBg, linesTxt, l, linesOn, linesOff, "Konstel.\n" + (l ? "ON" : "OFF"));
+        bool l = cl != null && cl.LinesVisible;
+        Apply(linesBg, linesTxt, l, linesOn, linesOff, "Linie\n" + (l ? "ON" : "OFF"));
+
+        bool n = cl != null && cl.NamesVisible;
+        Apply(namesBg, namesTxt, n, namesOn, namesOff, "Nazwy\n" + (n ? "ON" : "OFF"));
 
         bool p = CatalogOpen();
         Apply(starsBg, starsTxt, p, catalogOn, catalogOff, "Katalog");
