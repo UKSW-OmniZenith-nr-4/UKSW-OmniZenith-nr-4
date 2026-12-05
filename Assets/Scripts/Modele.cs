@@ -58,3 +58,12 @@ public class OpisKultury
     [PrimaryKey] public string Nazwa { get; set; }   // np. "western"
     public string Tekst { get; set; }
 }
+
+// Metadane ostatniego poprawnego importu katalogu gwiazd 
+public class MetadaneKatalogGwiazd
+{
+    [PrimaryKey] public int Id { get; set; }
+    public int WersjaSchematu { get; set; }
+    public float LimitMag { get; set; }
+    public int LiczbaRekordow { get; set; }
+}
