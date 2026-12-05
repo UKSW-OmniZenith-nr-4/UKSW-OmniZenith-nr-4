@@ -2,23 +2,40 @@ using System;
 using System.Collections.Generic;
 using System.Globalization;
 using System.IO;
+using System.Reflection.Metadata.Ecma335;
 using System.Text;
 using Newtonsoft.Json.Linq;
 using SQLite;
 using UnityEditor;
 using UnityEngine;
+using System.Threading;
+using System.Threading.Tasks;
 
 public class DbManager : MonoBehaviour
 {
-    // Gwiazdy ciemniejsze ni¿ ta wartoœæ nie bêd¹ importowane
-    // (po zmianie usuñ plik dane.db, ¿eby import wykona³ siê od nowa)
-    public float maksJasnosc = 8f;
+    // Maksymalna jasnoœæ obserwowana (mag) importowanych gwiazd
+    // Zmiana limitu powoduje automatyczny re-import przy uruchamieniu 
+    public float maksJasnosc = 6.2f;
 
     public SQLiteConnection Db { get; private set; }
+    // Informacja o gotowoœci katalogu gwiazd 
+    public bool KatalogGotowy { get; private set; } = false;
+
+    // Zdarzenie informuj¹ce o zakoñczeniu przygotowania katalogu 
+    public event Action KatalogWczytany;
+    // Mechanizm anulowania importu katalogu
+    private CancellationTokenSource anulowanieImportu;
+    // Informacja o niepowodzeniu wczytywania
+    public bool BladWczytywania { get; private set; }
+    // Aktualny postêp wczytywania katalogu (od 0 do 1)
+    public float PostepWczytywania { get; private set; } = 0f;
+
+    // Informacja o aktualnym etapie wczytywania
+    public string EtapWczytywania { get; private set; } = "Przygotowanie katalogu";
 
     static readonly CultureInfo Inv = CultureInfo.InvariantCulture;
     private const int WersjaBazy = 1; // aktualna wersja bazy danych
-
+    private const int WersjaSchematuKatalogu = 4; // aktualna wersja schematu katalogu gwiazd
     int PobierzWersjeBazy()
     {
         return Db.ExecuteScalar<int>("PRAGMA user_version");
@@ -56,8 +73,37 @@ public class DbManager : MonoBehaviour
         Debug.Log("Baza danych zosta³a zaktualizowana do wersji " + WersjaBazy);
     }
 
-    void Awake()
+    // Sprawdza, czy katalog gwiazd wymaga ponownego importu
+    bool CzyWymagaReimportu()
     {
+        var metadane = Db.Table<MetadaneKatalogGwiazd>()
+            .Where(m => m.Id == 1)
+            .FirstOrDefault();
+
+        int liczbaGwiazd = Db.Table<Gwiazda>().Count();
+
+        return metadane == null || liczbaGwiazd == 0 || metadane.WersjaSchematu != WersjaSchematuKatalogu || Mathf.Abs(metadane.LimitMag - maksJasnosc) > 0.0001f || metadane.LiczbaRekordow != liczbaGwiazd;
+    }
+
+    // Aktualizuje postêp i opis etapu wczytywania katalogu 
+    void AktualizujPostep(float postep, string etap)
+    {
+        PostepWczytywania = Mathf.Clamp01(postep); // wartoœæ postêpu od 0% do 100% 
+        EtapWczytywania = etap;
+    }
+
+    // Informuje pozosta³e komponenty o gotowoœci katalogu 
+    void ZakonczWczytywanieKatalogu()
+    {
+        AktualizujPostep(1f, "Katalog gwiazd gotowy");
+        KatalogGotowy = true;
+        Debug.Log("Katalog gwiazd jest gotowy do u¿ycia.");
+        KatalogWczytany?.Invoke();
+    }
+    async void Awake()
+    {
+        anulowanieImportu = new CancellationTokenSource();
+        CancellationToken token = anulowanieImportu.Token;
         string sciezkaDb = Path.Combine(Application.persistentDataPath, "dane.db");
         Debug.Log("Baza danych: " + sciezkaDb);
         Db = new SQLiteConnection(sciezkaDb);
@@ -69,17 +115,42 @@ public class DbManager : MonoBehaviour
         Db.CreateTable<Konstelacja>();
         Db.CreateTable<LiniaKonstelacji>();
         Db.CreateTable<OpisKultury>();
+        Db.CreateTable<MetadaneKatalogGwiazd>();
 
-        // Import tylko przy pierwszym uruchomieniu (puste tabele)
+        // Import danych i aktualizacja katalogu gwiazd
         string sa = Application.streamingAssetsPath;
         if (Db.Table<Miasto>().Count() == 0)
             ImportMiast(Path.Combine(sa, "cities.csv"));
         AktualizujBaze(); // aktualizacja bazy danych do wymaganej wersji 
         #if UNITY_EDITOR
             TestujMiasta(); // test
-        #endif
-        if (Db.Table<Gwiazda>().Count() == 0)
-            ImportHyg(Path.Combine(sa, "hyg.csv"));
+#endif
+        
+        try
+        {
+            if (CzyWymagaReimportu()){
+                Debug.Log("Rozpoczêcie importu katalogu gwiazd.");
+                await ImportHyg(Path.Combine(sa, "hyg.csv"), token);
+                token.ThrowIfCancellationRequested();
+            }
+            else
+            {
+                Debug.Log("Katalog gwiazd jest aktualny.");
+            }
+        }
+        catch(OperationCanceledException){
+            AktualizujPostep(PostepWczytywania, "Anulowano import katalogu.");
+            Debug.Log("Anulowano import katalogu gwiazd.");
+            return;
+        }
+        catch (Exception ex)
+        {
+            BladWczytywania = true;
+            AktualizujPostep(PostepWczytywania, "B³¹d wczytywania katalogu");
+            Debug.LogError("B³¹d importu katalogu gwiazd: " + ex.Message);
+            return;
+        }
+
         if (Db.Table<Konstelacja>().Count() == 0)
             ImportStellarium(Path.Combine(sa, "stellarium"));
 
@@ -97,11 +168,22 @@ public class DbManager : MonoBehaviour
         var syriusz2 = Db.Table<Gwiazda>().Where(g => g.Hip == 32349).FirstOrDefault();
         Debug.Log("Syriusz B-V: " + (syriusz2 != null && syriusz2.Ci.HasValue ? syriusz2.Ci.Value.ToString("0.000") : "brak") +
                   ", gwiazd z B-V: " + Db.Table<Gwiazda>().Where(g => g.Ci != null).Count());
+        ZakonczWczytywanieKatalogu();
     }
 
     void OnDestroy()
     {
-        if (Db != null) Db.Close();
+        if (anulowanieImportu != null)
+        {
+            anulowanieImportu.Cancel();
+            anulowanieImportu.Dispose();
+            anulowanieImportu = null;
+        }
+        if (Db != null)
+        {
+            Db.Close();
+            Db = null;
+        }
     }
 
     private class DaneGeoNames
@@ -380,33 +462,110 @@ public class DbManager : MonoBehaviour
         Debug.Log("Zaimportowano miasta: " + lista.Count + " (ze wspó³rzêdnymi: " + zWspolrzednymi + ")");
     }
 
+    // Zwraca poprawn¹ skoñczon¹ liczbê lub null
     float? LiczbaLubNull(string tekst)
     {
-        if (float.TryParse(tekst, NumberStyles.Float, Inv, out float v)) return v;
+        if (float.TryParse(tekst, NumberStyles.Float, Inv, out float v) && !float.IsNaN(v) && !float.IsInfinity(v))
+        {
+            return v;
+        }
         return null;
     }
 
-    void ImportHyg(string sciezka)
+    List<Gwiazda> PrzygotujKatalogGwiazd(string sciezka, float limitMag, CancellationToken token, IProgress<float> postep)
     {
         var lista = new List<Gwiazda>();
-        foreach (var w in CzytajCsv(sciezka))
-        {
-            if (!float.TryParse(Pierwsze(w, "mag"), NumberStyles.Float, Inv, out float mag)) continue;
-            if (mag > maksJasnosc) continue;
+        int niepoprawnaJasnosc = 0;
+        int pozaLimitem = 0;
+        int niepoprawneWspolrzedne = 0;
+        int duplikatyHip = 0;
+        int brakHip = 0;
+        int niepoprawnyHip = 0;
+        var wykorzystaneHip = new HashSet<int>();
+        int brakOdleglosci = 0;
+        int brakJasnosciAbsolutnej = 0;
+        int brakWskaznikaBarwy = 0;
 
-            float.TryParse(Pierwsze(w, "ra"), NumberStyles.Float, Inv, out float ra);
-            float.TryParse(Pierwsze(w, "dec"), NumberStyles.Float, Inv, out float dec);
+        foreach (var w in CzytajCsv(sciezka, postep))
+        {
+            // Przerwanie importu w przypadku anulowania operacji
+            token.ThrowIfCancellationRequested();
+            // Walidacja jasnoœci obserwowanej 
+            if (!float.TryParse(Pierwsze(w, "mag"), NumberStyles.Float, Inv, out float mag) || float.IsNaN(mag) || float.IsInfinity(mag) || mag <= -20f)
+            {
+                niepoprawnaJasnosc++;
+                continue;
+            } 
+            // Pominiêcie gwiazd ciemniejszych ni¿ ustalony limit
+            if(mag > limitMag)
+            {
+                pozaLimitem++;
+                continue;
+            }
+
+            // Walidacja wspó³rzêdnych astronomicznych
+            if (!float.TryParse(Pierwsze(w, "ra"), NumberStyles.Float, Inv, out float ra)
+                || !float.TryParse(Pierwsze(w, "dec"), NumberStyles.Float, Inv, out float dec)
+                || float.IsNaN(ra)
+                || float.IsInfinity(ra)
+                || float.IsNaN(dec)
+                || float.IsInfinity(dec)
+                || ra < 0f
+                || ra >= 24f
+                || dec < -90f
+                || dec > 90f)
+            {
+                niepoprawneWspolrzedne++;
+                continue;
+            }
             float.TryParse(Pierwsze(w, "x"), NumberStyles.Float, Inv, out float x);
             float.TryParse(Pierwsze(w, "y"), NumberStyles.Float, Inv, out float y);
             float.TryParse(Pierwsze(w, "z"), NumberStyles.Float, Inv, out float z);
-            int.TryParse(Pierwsze(w, "hip"), out int hip);
+            // Walidacja identyfikatora HIP 
+            string tekstHip = Pierwsze(w, "hip");
+            int hip = 0;
+            if (!string.IsNullOrWhiteSpace(tekstHip))
+            {
+                if(!int.TryParse(tekstHip, out hip) || hip < 0)
+                {
+                    niepoprawnyHip++;
+                    continue;
+                }
+            }
 
+            // Wykrywanie powtarzaj¹cych siê identyfikatorów HIP
+            if(hip > 0)
+            {
+                if (!wykorzystaneHip.Add(hip))
+                {
+                    duplikatyHip++;
+                    continue;
+                }
+            }
+            else
+            {
+                brakHip++;
+            }
+
+            // Odczyt i walidacja pól opcjonalnych
             float? ci = LiczbaLubNull(Pierwsze(w, "ci"));
             float? dist = LiczbaLubNull(Pierwsze(w, "dist"));
             float? absmag = LiczbaLubNull(Pierwsze(w, "absmag"));
 
-            // HYG oznacza brak paralaksy bardzo du¿¹ odleg³oœci¹ (>= 100000 pc)
-            if (dist.HasValue && dist.Value >= 99999f) { dist = null; absmag = null; }
+           // Walidacja odleg³oœci i uwzglêdnienie braku paralaksy w HYG 
+           if(!dist.HasValue || dist.Value <= 0f || dist.Value >= 99999f)
+            {
+                dist = null;
+                absmag = null;
+            }
+
+            // Statystyki dostepnoœci pól opcjonalnych 
+            if (!dist.HasValue)
+                brakOdleglosci++;
+            if (!absmag.HasValue)
+                brakJasnosciAbsolutnej++;
+            if (!ci.HasValue)
+                brakWskaznikaBarwy++;
 
             lista.Add(new Gwiazda
             {
@@ -426,8 +585,89 @@ public class DbManager : MonoBehaviour
                 Z = z
             });
         }
-        Db.InsertAll(lista);
+
+        // Zabezpieczenie przed zast¹pieniem katalogu pust¹ list¹ 
+        if(lista.Count == 0)
+        {
+            throw new InvalidOperationException("Import katalogu gwiazd nie zwróci³ ¿adnych rekordów.");
+        }
+
+        Debug.Log("Raport walidacji gwiazd:"
+            + "\nRekordy przygotowane do importu: " + lista.Count
+            + "\nNiepoprawna jasnoœæ: " + niepoprawnaJasnosc
+            + "\nGwiazdy poza limitem: " + pozaLimitem
+            + "\nNiepoprawne wspó³rzêdne: " + niepoprawneWspolrzedne
+            + "\nNiepoprawne identyfikatory HIP: " + niepoprawnyHip
+            + "\nDuplikaty HIP: " + duplikatyHip
+            + "\nZaimportowane gwiazdy bez HIP: " + brakHip
+            + "\nGwiazdy bez odleg³oœci: " + brakOdleglosci
+            + "\nGwiazdy bez jasnoœci absolutnej: " + brakJasnosciAbsolutnej
+            + "\nGwiazdy bez wskaŸnika barwy: " + brakWskaznikaBarwy
+            + "\n£¹cznie pominiête rekordy: " + (niepoprawnaJasnosc + pozaLimitem + niepoprawneWspolrzedne + niepoprawnyHip + duplikatyHip));
+
+        return lista;
+    }
+
+    // Zapis zwalidowanego katalogu gwiazd do bazy danych 
+    void ZapiszKatalogGwiazd(List<Gwiazda> lista, float limitMag)
+    {
+        Db.RunInTransaction(() =>
+        {
+            Db.DeleteAll<Gwiazda>();
+            Db.InsertAll(lista, runInTransaction: false);
+
+            Db.InsertOrReplace(new MetadaneKatalogGwiazd
+            {
+                Id = 1,
+                WersjaSchematu = WersjaSchematuKatalogu,
+                LimitMag = limitMag,
+                LiczbaRekordow = lista.Count
+            });
+        });
+
         Debug.Log("Zaimportowano gwiazdy: " + lista.Count);
+        Debug.Log("Zaktualizowano metadane katalogu gwiazd.");
+    }
+
+    // Asynchroniczne przygotowanie i zapis katalogu gwiazd
+    async Task ImportHyg(string sciezka, CancellationToken token)
+    {
+        float limitMag = maksJasnosc;
+        AktualizujPostep(0.05f, "Odczyt i walidacja katalogu");
+
+        // Przekazywanie postêpu do g³ównego w¹tku Unity 
+        IProgress<float> postep = new Progress<float>(wartosc =>
+        {
+            if (token.IsCancellationRequested || BladWczytywania || KatalogGotowy || PostepWczytywania >= 0.85f)
+            {
+                return;
+            }
+
+            float aktualnyPostep = 0.05f + Mathf.Clamp01(wartosc) * 0.8f;
+
+            AktualizujPostep(Mathf.Max(PostepWczytywania, aktualnyPostep), "Odczyt i walidacja katalogu");
+        });
+
+        // Odczyt i walidacja danych w osobnym w¹tku
+        var lista = await Task.Run(() => PrzygotujKatalogGwiazd(sciezka, limitMag, token, postep), token);
+
+        token.ThrowIfCancellationRequested();
+        AktualizujPostep(0.85f, "Zapis katalogu do bazy danych");
+
+        // Umo¿liwienie odœwie¿enia interfejsu
+        await Awaitable.NextFrameAsync(token);
+
+        token.ThrowIfCancellationRequested();
+
+        // Zapis danych w g³ownym watku Unity 
+        ZapiszKatalogGwiazd(lista, limitMag);
+
+        AktualizujPostep(0.95f, "Finalizacja wczytywania");
+
+        // Umo¿liwienie odœwie¿enia interfejsu
+        await Awaitable.NextFrameAsync(token);
+
+        token.ThrowIfCancellationRequested();
     }
 
     void ImportStellarium(string folder)
@@ -491,14 +731,23 @@ public class DbManager : MonoBehaviour
     }
 
     // Czyta CSV strumieniowo; wiersz = s³ownik (nag³ówek -> wartoœæ), bez rozró¿niania wielkoœci liter
-    IEnumerable<Dictionary<string, string>> CzytajCsv(string sciezka)
+    IEnumerable<Dictionary<string, string>> CzytajCsv(string sciezka, IProgress<float> postep = null)
     {
         using (var sr = new StreamReader(sciezka))
         {
+            long rozmiarPliku = sr.BaseStream.Length;
+            int liczbaWierszy = 0;
             string[] naglowki = ParsujLinie(sr.ReadLine());
             string linia;
             while ((linia = sr.ReadLine()) != null)
             {
+                liczbaWierszy++;
+                // Raportowanie postêpu co 500 wierszy
+                if (postep != null && rozmiarPliku > 0 && liczbaWierszy % 500 == 0)
+                {
+                    float wartosc = (float)sr.BaseStream.Position / rozmiarPliku;
+                    postep.Report(wartosc);
+                }
                 if (string.IsNullOrWhiteSpace(linia)) continue;
                 string[] pola = ParsujLinie(linia);
                 var d = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
@@ -506,6 +755,7 @@ public class DbManager : MonoBehaviour
                     d[naglowki[i].Trim()] = pola[i];
                 yield return d;
             }
+            postep?.Report(1f);
         }
     }
 
