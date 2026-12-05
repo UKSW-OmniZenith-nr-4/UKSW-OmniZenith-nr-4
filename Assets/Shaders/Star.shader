@@ -5,6 +5,15 @@ Shader "OmniZenith/Star"
         _CoreSize ("Core radius (about 1 / Halo Scale)", Range(0.05, 0.8)) = 0.25
         _HaloPower ("Halo falloff", Range(1, 8)) = 4
         _HaloStrength ("Halo strength", Range(0, 2)) = 0.35
+
+        [Header(Core)]
+        _CoreGrey ("Core grey level of faint stars", Range(0, 1)) = 0.55
+        _CoreWhiteFrom ("Brightness where core starts turning white", Range(0, 1)) = 0.15
+        _CoreWhiteTo ("Brightness where core is fully white", Range(0, 1)) = 0.85
+        _CoreNeutral ("Core neutral amount (0 = star colour, 1 = grey/white)", Range(0, 1)) = 0.6
+        _CoreMin ("Core brightness of faintest stars", Range(0, 1)) = 0.18
+        _CoreGain ("Core brightness multiplier", Range(0, 2)) = 1
+                _CoreContrast ("Core contrast between faint and bright (higher = bigger difference)", Range(0.5, 8)) = 3
     }
     SubShader
     {
@@ -24,6 +33,13 @@ Shader "OmniZenith/Star"
                 float _CoreSize;
                 float _HaloPower;
                 float _HaloStrength;
+                float _CoreGrey;
+                float _CoreWhiteFrom;
+                float _CoreWhiteTo;
+                float _CoreNeutral;
+                float _CoreMin;
+                float _CoreGain;
+                float _CoreContrast;
             CBUFFER_END
 
             struct Attributes { float4 positionOS : POSITION; float4 color : COLOR; float2 uv : TEXCOORD0; };
@@ -48,8 +64,11 @@ Shader "OmniZenith/Star"
                 float br = i.color.a;
                 half3 hue = i.color.rgb;
 
-                // Core: ALWAYS powerful (small and sharp), nearly white
-                half3 coreCol = lerp(hue, half3(1, 1, 1), 0.03 + 0.3 * br * br) * (0.18 + 0.82 * br);
+                // Core: grey for faint stars, white for bright ones
+                float whiteTo = max(_CoreWhiteTo, _CoreWhiteFrom + 0.01);
+                float w = smoothstep(_CoreWhiteFrom, whiteTo, br);
+                half3 coreTone = lerp(half3(_CoreGrey, _CoreGrey, _CoreGrey), half3(1, 1, 1), w);
+                                half3 coreCol = lerp(hue, coreTone, _CoreNeutral) * (_CoreMin + (1.0 - _CoreMin) * pow(br, _CoreContrast)) * _CoreGain;
 
                 // Halo: faint stars still glow clearly, bright ones glow much more
                 float f = saturate(1.0 - d);
