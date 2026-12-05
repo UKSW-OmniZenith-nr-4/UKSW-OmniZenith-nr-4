@@ -1,0 +1,194 @@
+using UnityEngine;
+using UnityEngine.UI;
+
+// Bottom bar buttons (centre): trees ON/OFF, constellations ON/OFF, star catalogue (KatalogGwiazd).
+// Sits on the existing Clock bar (Clock.PasekTransform). The old OnGUI buttons of
+// TreesToggle / ConstellationLines are switched off (the components are only disabled).
+public class BottomButtons : MonoBehaviour
+{
+    public int size = 64;
+    public float spacing = 12f;
+    public float offsetY = 0f;   // > 0 raises the buttons
+    public Color colorOn = new Color(1f, 0.82f, 0.35f, 1f);
+    public Color colorOff = new Color(0.22f, 0.25f, 0.32f, 1f);
+    
+    [Header("Ikony (kwadratowe PNG; puste = zwykly przycisk z tekstem)")]
+    public Sprite treesOn;
+    public Sprite treesOff;
+    public Sprite linesOn;
+    public Sprite linesOff;
+    public Sprite catalogOn;
+    public Sprite catalogOff;
+
+    Font font;
+    GameObject trees;
+    MeshRenderer lines;
+
+    Image treesBg, linesBg, starsBg;
+    Text treesTxt, linesTxt, starsTxt;
+    KatalogGwiazd catalog;
+    GameObject oldCatalogButton;
+    System.Reflection.FieldInfo panelField;
+
+    void Start()
+    {
+        font = UiFont.Get();
+
+        trees = GameObject.Find("Trees");
+        var tt = FindFirstObjectByType<TreesToggle>();
+        if (tt != null) tt.enabled = false;               // hide old OnGUI button
+
+        var cl = FindFirstObjectByType<ConstellationLines>();
+        if (cl != null)
+        {
+            cl.enabled = false;                            // hide old OnGUI button
+            lines = cl.GetComponent<MeshRenderer>();
+        }
+
+        catalog = FindFirstObjectByType<KatalogGwiazd>();
+        if (catalog != null)
+            panelField = typeof(KatalogGwiazd).GetField("panel", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance);
+
+        Transform parent = Clock.PasekTransform;
+        if (parent == null)
+        {
+            var o = new GameObject("BottomButtonsCanvas");
+            var c = o.AddComponent<Canvas>();
+            c.renderMode = RenderMode.ScreenSpaceOverlay;
+            var sc = o.AddComponent<CanvasScaler>();
+            sc.uiScaleMode = CanvasScaler.ScaleMode.ScaleWithScreenSize;
+            sc.referenceResolution = new Vector2(1920, 1080);
+            sc.matchWidthOrHeight = 0.5f;
+            parent = o.transform;
+        }
+        var canvasRoot = parent.GetComponentInParent<Canvas>();
+        if (canvasRoot.GetComponent<GraphicRaycaster>() == null)
+            canvasRoot.gameObject.AddComponent<GraphicRaycaster>();
+
+        float step = size + spacing;
+        treesBg = MakeButton("BtnTrees", parent, -step, out treesTxt, ToggleTrees);
+        linesBg = MakeButton("BtnLines", parent, 0f, out linesTxt, ToggleLines);
+        starsBg = MakeButton("BtnStars", parent, step, out starsTxt, ToggleCatalog);
+
+        Refresh();
+    }
+
+    // ---------- actions ----------
+
+    void ToggleTrees()
+    {
+        if (trees == null) trees = GameObject.Find("Trees");
+        if (trees != null) trees.SetActive(!trees.activeSelf);
+        Refresh();
+    }
+
+    void ToggleLines()
+    {
+        if (lines != null) lines.enabled = !lines.enabled;
+        Refresh();
+    }
+
+    void ToggleCatalog()
+    {
+        if (catalog != null) catalog.Przelacz();
+        Refresh();
+    }
+
+    bool CatalogOpen()
+    {
+        if (catalog == null || panelField == null) return false;
+        var go = panelField.GetValue(catalog) as GameObject;
+        return go != null && go.activeSelf;
+    }
+
+    // Hide the old wide catalogue button once it exists, keep icon state in sync
+    void Update()
+    {
+        if (oldCatalogButton == null)
+        {
+            oldCatalogButton = GameObject.Find("IkonaKatalog");
+            if (oldCatalogButton != null) oldCatalogButton.SetActive(false);
+        }
+        if (starsBg != null)
+        {
+            bool p = CatalogOpen();
+            if (p != lastCatalogOpen) { lastCatalogOpen = p; Refresh(); }
+        }
+    }
+    bool lastCatalogOpen;
+
+    void Refresh()
+    {
+        bool t = trees != null && trees.activeSelf;
+        Apply(treesBg, treesTxt, t, treesOn, treesOff, "Drzewa\n" + (t ? "ON" : "OFF"));
+
+        bool l = lines != null && lines.enabled;
+        Apply(linesBg, linesTxt, l, linesOn, linesOff, "Konstel.\n" + (l ? "ON" : "OFF"));
+
+        bool p = CatalogOpen();
+        Apply(starsBg, starsTxt, p, catalogOn, catalogOff, "Katalog");
+    }
+
+    // With icons: show the sprite (no tint, no text). Without: coloured button with text.
+    void Apply(Image bg, Text txt, bool on, Sprite spOn, Sprite spOff, string label)
+    {
+        Sprite sp = on ? spOn : spOff;
+        if (sp == null) sp = spOn != null ? spOn : spOff;   // only one icon given
+        if (sp != null)
+        {
+            bg.sprite = sp;
+            bg.color = (spOn != null && spOff != null) || on ? Color.white : new Color(1f, 1f, 1f, 0.45f);
+            txt.text = "";
+        }
+        else
+        {
+            bg.sprite = null;
+            bg.color = on ? colorOn : colorOff;
+            txt.text = label;
+            txt.color = on ? Color.black : Color.white;
+        }
+    }
+
+    // ---------- UI building ----------
+
+    Image MakeButton(string name, Transform parent, float x, out Text label, UnityEngine.Events.UnityAction onClick)
+    {
+        var o = new GameObject(name, typeof(RectTransform), typeof(Image), typeof(Button));
+        o.transform.SetParent(parent, false);
+        var rt = (RectTransform)o.transform;
+        rt.anchorMin = rt.anchorMax = rt.pivot = new Vector2(0.5f, 0.5f);
+        rt.anchoredPosition = new Vector2(x, offsetY);
+        rt.sizeDelta = new Vector2(size, size);
+
+        var img = o.GetComponent<Image>();
+        img.color = colorOff;
+        var b = o.GetComponent<Button>();
+        b.targetGraphic = img;
+        b.onClick.AddListener(onClick);
+
+        label = MakeText("Text", o.transform, 15, TextAnchor.MiddleCenter, Color.white);
+        Stretch((RectTransform)label.transform, 2, 2, 2, 2);
+        return img;
+    }
+
+    Text MakeText(string name, Transform parent, int fontSize, TextAnchor anchor, Color color)
+    {
+        var o = new GameObject(name, typeof(RectTransform), typeof(Text));
+        o.transform.SetParent(parent, false);
+        var t = o.GetComponent<Text>();
+        t.font = font;
+        t.fontSize = fontSize;
+        t.alignment = anchor;
+        t.color = color;
+        t.raycastTarget = false;
+        return t;
+    }
+
+    static void Stretch(RectTransform rt, float l, float b, float r, float t)
+    {
+        rt.anchorMin = Vector2.zero;
+        rt.anchorMax = Vector2.one;
+        rt.offsetMin = new Vector2(l, b);
+        rt.offsetMax = new Vector2(-r, -t);
+    }
+}

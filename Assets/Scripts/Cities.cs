@@ -126,7 +126,7 @@ public class Cities : MonoBehaviour
 
     void Start()
     {
-        czcionka = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
+        czcionka = UiFont.Get();
 
         var dbManager = FindFirstObjectByType<DbManager>();
         if (dbManager == null || dbManager.Db == null)
@@ -392,15 +392,15 @@ public class Cities : MonoBehaviour
 
         var b = NowyPrzycisk("PrzyciskLokalizacji", rodzic, "City", Przelacz);
         var rt = (RectTransform)b.transform;
-        Vector2 kotwica = naPasku ? new Vector2(0.5f, 0.5f) : new Vector2(0.5f, 0f);
+        Vector2 kotwica = naPasku ? new Vector2(0f, 0.5f) : new Vector2(0f, 0f);
         rt.anchorMin = rt.anchorMax = rt.pivot = kotwica;
-        rt.anchoredPosition = new Vector2(305f, naPasku ? 0f : 5f);
-        rt.sizeDelta = new Vector2(340f, 40f);
+        rt.anchoredPosition = new Vector2(20f, naPasku ? 0f : 5f);
+        rt.sizeDelta = new Vector2(420f, 65f);
 
         tekstPrzycisku = b.GetComponentInChildren<Text>();
         tekstPrzycisku.resizeTextForBestFit = true;
         tekstPrzycisku.resizeTextMinSize = 12;
-        tekstPrzycisku.resizeTextMaxSize = 22;
+        tekstPrzycisku.resizeTextMaxSize = 30;
     }
 
 

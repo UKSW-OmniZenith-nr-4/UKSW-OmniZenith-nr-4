@@ -968,9 +968,9 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 2d6d986989956a14abe3f9ae713c4f86, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::Zegar
-  wysokoscPaska: 50
-  rozmiarCzcionki: 26
-  kolorTla: {r: 0, g: 0, b: 0, a: 0.6}
+  wysokoscPaska: 80
+  rozmiarCzcionki: 30
+  kolorTla: {r: 0, g: 0, b: 0, a: 0}
   kolorTekstu: {r: 1, g: 1, b: 1, a: 1}
 --- !u!4 &966988943
 Transform:
@@ -1864,14 +1864,6 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: ea70e7613f756704eac013a9498f661c, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::StarField
-  radius: 150
-  minSizeDeg: 0.04
-  maxSizeDeg: 0.3
-  haloScale: 10
-  faintMagnitude: 6.5
-  brightMagnitude: -1.5
-  colorSaturation: 2.8
-  useRandomTest: 0
 --- !u!23 &1351549055
 MeshRenderer:
   m_ObjectHideFlags: 0
@@ -1971,14 +1963,6 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: f7e7c5ddc870542449885cd6532e7062, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::StarField
-  radius: 100
-  minSizeDeg: 0.08
-  maxSizeDeg: 0.11
-  haloScale: 8
-  faintMagnitude: 6.5
-  brightMagnitude: -1.5
-  colorSaturation: 1.8
-  useRandomTest: 0
 --- !u!114 &1351549060
 MonoBehaviour:
   m_ObjectHideFlags: 0
