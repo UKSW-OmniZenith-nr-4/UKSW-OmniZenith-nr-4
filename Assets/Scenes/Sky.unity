@@ -2031,9 +2031,9 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::StarField
   radius: 100
-  minSizeDeg: 0.05
-  maxSizeDeg: 0.16
-  haloScale: 8
+  minSizeDeg: 0.04
+  maxSizeDeg: 0.3
+  haloScale: 10
   faintMagnitude: 6.5
   brightMagnitude: -1.5
   colorSaturation: 2.5
@@ -2296,6 +2296,68 @@ Transform:
   m_Children: []
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!1 &1978568325
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 1978568327}
+  - component: {fileID: 1978568328}
+  m_Layer: 0
+  m_Name: BottomButtons
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &1978568327
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1978568325}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 0}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &1978568328
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1978568325}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 702b62ddc1c1d0546866ac17b25e2f44, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::BottomButtons
+  size: 85
+  spacing: 18
+  offsetY: 0
+  colorOn: {r: 1, g: 0.82, b: 0.35, a: 0}
+  colorOff: {r: 0.7809719, g: 0.801921, b: 0.8490566, a: 0}
+  treesOn: {fileID: 21300000, guid: c322a9ad8c67aa04c8591ff169f88322, type: 3}
+  treesOff: {fileID: 0}
+  linesOn: {fileID: 21300000, guid: fedb777ed5c73cb43b22819ab30fcdb4, type: 3}
+  linesOff: {fileID: 0}
+  namesOn: {fileID: 21300000, guid: 26aa4385a217a8b43a2965bbeb355a19, type: 3}
+  namesOff: {fileID: 0}
+  catalogOn: {fileID: 21300000, guid: 4ced5e6005539be4abe2f3db121ad69f, type: 3}
+  catalogOff: {fileID: 0}
+  citySprite: {fileID: 0}
+  clockSprite: {fileID: 0}
+  clockSize: {x: 560, y: 64}
+  clockOffsetX: -10
+  clockOffsetY: 0
 --- !u!1 &2132124258
 GameObject:
   m_ObjectHideFlags: 0
