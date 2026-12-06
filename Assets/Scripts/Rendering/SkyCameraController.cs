@@ -18,6 +18,16 @@ public class SkyCameraController : MonoBehaviour
         pitch = e.x > 180f ? e.x - 360f : e.x;
     }
 
+    void ObrocKamere(float zmianaYaw, float zmianaPitch)
+    {
+        yaw += zmianaYaw; // obrot poziomy
+        pitch += zmianaPitch; // nachylenie pionowe
+
+        pitch = Mathf.Clamp(pitch, -90f, 90f);
+
+        transform.rotation = Quaternion.Euler(pitch, yaw, 0f);
+    }
+
     void Update()
     {
         var mouse = Mouse.current;
@@ -31,10 +41,7 @@ public class SkyCameraController : MonoBehaviour
         {
             Vector2 delta = mouse.delta.ReadValue();
             float degPerPixel = cam.fieldOfView / Screen.height;
-            yaw -= delta.x * degPerPixel;
-            pitch += delta.y * degPerPixel;
-            pitch = Mathf.Clamp(pitch, -90f, 90f);
-            transform.rotation = Quaternion.Euler(pitch, yaw, 0f);
+            ObrocKamere(-delta.x * degPerPixel, delta.y * degPerPixel);
         }
     }
 }
