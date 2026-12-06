@@ -8,7 +8,7 @@ public class SkyCameraController : MonoBehaviour
     public float minFov = 10f;
     public float maxFov = 90f;
     public float zoomStep = 5f;
-    public float keyboardSpeed = 60f;
+    public float keyboardSpeed = 45f;
     Camera cam;
 
     void Start()
@@ -56,7 +56,8 @@ public class SkyCameraController : MonoBehaviour
         if (poziom == 0f && pion == 0f)
             return;
 
-        float krok = keyboardSpeed * Time.deltaTime;
+        float skalaFov = cam.fieldOfView / maxFov;
+        float krok = keyboardSpeed * skalaFov * Time.deltaTime;
 
         ObrocKamere(poziom * krok, pion * krok);
     }
