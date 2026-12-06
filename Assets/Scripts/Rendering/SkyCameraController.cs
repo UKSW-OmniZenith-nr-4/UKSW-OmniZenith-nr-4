@@ -29,6 +29,11 @@ public class SkyCameraController : MonoBehaviour
         transform.rotation = Quaternion.Euler(pitch, yaw, 0f);
     }
 
+    float ObliczPredkoscObrotu(float fov)
+    {
+        return keyboardSpeed * (fov / maxFov);
+    }
+
     void ObsluzKlawiature()
     {
         var keyboard = Keyboard.current;
@@ -56,8 +61,7 @@ public class SkyCameraController : MonoBehaviour
         if (poziom == 0f && pion == 0f)
             return;
 
-        float skalaFov = cam.fieldOfView / maxFov;
-        float krok = keyboardSpeed * skalaFov * Time.deltaTime;
+        float krok = ObliczPredkoscObrotu(cam.fieldOfView) * Time.deltaTime;
 
         ObrocKamere(poziom * krok, pion * krok);
     }
