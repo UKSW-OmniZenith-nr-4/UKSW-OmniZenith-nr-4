@@ -44,6 +44,7 @@ public class Clock : MonoBehaviour
     void AktualizujStrefeCzasowa()
     {
         strefaMiasta = null;
+        ostatniaSekunda = -1;
 
         if (!City.Ustawiona)
             return;
@@ -54,14 +55,24 @@ public class Clock : MonoBehaviour
         }
     }
 
-    DateTime PobierzCzasLokalny()
+    DateTime PobierzCzasLokalny(DateTime utc)
     {
-        DateTime utc = DateTime.UtcNow;
-
         if (strefaMiasta == null)
             return utc.ToLocalTime();
 
         return TimeZoneInfo.ConvertTimeFromUtc(utc, strefaMiasta);
+    }
+
+    string FormatujPrzesuniecieUTC(TimeSpan przesuniecie)
+    {
+        string znak = przesuniecie < TimeSpan.Zero ? "-" : "+";
+
+        TimeSpan wartosc = przesuniecie.Duration();
+
+        if (wartosc.Minutes == 0)
+            return $"UTC{znak}{wartosc.Hours}";
+
+        return $"UTC{znak}{wartosc.Hours}:{wartosc.Minutes:00}";
     }
 
     void Update()
@@ -72,13 +83,27 @@ public class Clock : MonoBehaviour
             ostatniaSekunda = -1;
         }
 
-        DateTime teraz = PobierzCzasLokalny();
+        DateTime utc = DateTime.UtcNow;
+        DateTime teraz = PobierzCzasLokalny(utc);
 
         if (teraz.Second == ostatniaSekunda) return;
         ostatniaSekunda = teraz.Second;
 
+        string godzina = teraz.ToString("HH:mm:ss", kultura);
+        string data = teraz.ToString("dddd, d MMMM yyyy", kultura);
+
         tekstGodzina.text = "";
-        tekstData.text = teraz.ToString("HH:mm:ss", kultura) + "   " + teraz.ToString("dddd, d MMMM yyyy", kultura);
+
+        if (City.Ustawiona && strefaMiasta != null)
+        {
+            TimeSpan przesuniecie = strefaMiasta.GetUtcOffset(utc);
+            string utcTekst = FormatujPrzesuniecieUTC(przesuniecie);
+            tekstData.text = $"{City.Nazwa} ({utcTekst})   {godzina}   {data}";
+        }
+        else
+        {
+            tekstData.text = $"{godzina}   {data}";
+        }
     }
 
     GameObject canvasObj;
