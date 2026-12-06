@@ -3,7 +3,9 @@ using System.Globalization;
 using UnityEngine;
 using UnityEngine.UI;
 
-// Wyœwietla aktualn¹ godzinê i datê z zegara systemowego w pasku na dole ekranu
+// Wyœwietla aktualn¹ godzinê i datê wybranego miasta
+// lub czas systemowy, gdy strefa czasowa miasta jest niedostêpna
+// w pasku na dole ekranu
 public class Clock : MonoBehaviour
 {
     [Header("Wygl¹d paska")]
@@ -17,6 +19,8 @@ public class Clock : MonoBehaviour
     CultureInfo kultura;
     int ostatniaSekunda = -1;
 
+    private TimeZoneInfo strefaMiasta;
+
     public static Transform PasekTransform { get; private set; }
     void Awake()
     {
@@ -24,6 +28,40 @@ public class Clock : MonoBehaviour
         catch (Exception) { kultura = CultureInfo.InvariantCulture; }
 
         ZbudujInterfejs();
+    }
+
+    void OnEnable()
+    {
+        City.Zmieniona += AktualizujStrefeCzasowa;
+        AktualizujStrefeCzasowa();
+    }
+
+    void OnDisable()
+    {
+        City.Zmieniona -= AktualizujStrefeCzasowa;
+    }
+
+    void AktualizujStrefeCzasowa()
+    {
+        strefaMiasta = null;
+
+        if (!City.Ustawiona)
+            return;
+
+        if(!StrefyCzasowe.SprobujPobrac(City.Strefa, out strefaMiasta))
+        {
+            Debug.LogWarning("Clock: nie uda³o siê odczytaæ strefy czasowej." + City.Strefa);
+        }
+    }
+
+    DateTime PobierzCzasLokalny()
+    {
+        DateTime utc = DateTime.UtcNow;
+
+        if (strefaMiasta == null)
+            return utc.ToLocalTime();
+
+        return TimeZoneInfo.ConvertTimeFromUtc(utc, strefaMiasta);
     }
 
     void Update()
@@ -34,7 +72,7 @@ public class Clock : MonoBehaviour
             ostatniaSekunda = -1;
         }
 
-        DateTime teraz = DateTime.Now; 
+        DateTime teraz = PobierzCzasLokalny();
 
         if (teraz.Second == ostatniaSekunda) return;
         ostatniaSekunda = teraz.Second;
