@@ -51,7 +51,7 @@ public class Clock : MonoBehaviour
 
         if(!StrefyCzasowe.SprobujPobrac(City.Strefa, out strefaMiasta))
         {
-            Debug.LogWarning("Clock: nie uda³o siê odczytaæ strefy czasowej." + City.Strefa);
+            Debug.LogWarning("Clock: nie uda³o siê odczytaæ strefy czasowej: " + City.Strefa);
         }
     }
 

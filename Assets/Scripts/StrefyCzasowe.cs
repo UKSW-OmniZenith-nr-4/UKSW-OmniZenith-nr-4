@@ -73,12 +73,12 @@ public static class StrefyCzasowe
             strefa = TimeZoneInfo.FindSystemTimeZoneById(identyfikator);
             return true;
         }
-        catch (TimeZoneNotFoundException ex)
+        catch (TimeZoneNotFoundException)
         {
             strefa = null;
             return false;
         }
-        catch (InvalidTimeZoneException ex)
+        catch (InvalidTimeZoneException)
         {
             strefa = null;
             return false;

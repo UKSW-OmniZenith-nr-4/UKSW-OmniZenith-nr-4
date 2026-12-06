@@ -132,7 +132,7 @@ public class Cities : MonoBehaviour
     {
         czcionka = UiFont.Get();
 
-        var dbManager = FindFirstObjectByType<DbManager>();
+        var dbManager = FindAnyObjectByType<DbManager>();
         if (dbManager == null || dbManager.Db == null)
         {
             Debug.LogWarning("Cities: nie znaleziono DbManager w scenie");
