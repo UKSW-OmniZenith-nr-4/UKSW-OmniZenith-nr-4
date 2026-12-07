@@ -13,15 +13,17 @@ public static class City
     public static string Nazwa { get; private set; } = "";
     public static float Lat { get; private set; }
     public static float Lon { get; private set; }
+    public static string Strefa { get; private set; } = "";
     public static bool Ustawiona { get; private set; }
 
     public static event Action Zmieniona;
 
-    public static void Ustaw(string nazwa, float lat, float lon)
+    public static void Ustaw(string nazwa, float lat, float lon, string strefa = "")
     {
         Nazwa = nazwa;
         Lat = lat;
         Lon = lon;
+        Strefa = strefa ?? "";
         Ustawiona = true;
         if (Zmieniona != null) Zmieniona.Invoke();
     }
@@ -31,12 +33,13 @@ public static class City
     {
         Zmieniona = null;
         Ustawiona = false;
+        Strefa = "";
     }
 }
 
 public class Cities : MonoBehaviour
 {
-    [Header("Wygl¹d")]
+    [Header("WyglÂ¹d")]
     public int rozmiarCzcionki = 22;
     public Color kolorAkcentu = new Color(1f, 0.82f, 0.35f);
     public Color kolorPanelu = new Color(0.05f, 0.07f, 0.12f, 0.97f);
@@ -52,12 +55,13 @@ public class Cities : MonoBehaviour
 
     static readonly string[] Kontynenty =
     {
-        "Europa", "Azja", "Afryka", "Ameryka Pó³nocna", "Ameryka Po³udniowa", "Australia i Oceania"
+        "Europa", "Azja", "Afryka", "Ameryka PÃ³Â³nocna", "Ameryka PoÂ³udniowa", "Australia i Oceania"
     };
 
     class Miejsce
     {
         public string nazwa, kraj;
+        public string strefa;
         public float lat, lon;
         public int geonameId, kontynent;
     }
@@ -75,7 +79,7 @@ public class Cities : MonoBehaviour
     {
         czcionka = UiFont.Get();
 
-        var dbManager = FindFirstObjectByType<DbManager>();
+        var dbManager = FindAnyObjectByType<DbManager>();
         if (dbManager == null || dbManager.Db == null)
         {
             Debug.LogWarning("Cities: nie znaleziono DbManager w scenie");
@@ -85,7 +89,7 @@ public class Cities : MonoBehaviour
         WczytajMiasta(dbManager);
         if (miejsca.Count == 0)
         {
-            Debug.LogWarning("Cities: ¿adne z miast nie zosta³o znalezione w bazie");
+            Debug.LogWarning("Cities: Â¿adne z miast nie zostaÂ³o znalezione w bazie");
             return;
         }
 
@@ -119,6 +123,7 @@ public class Cities : MonoBehaviour
             {
                 nazwa = miasto.Nazwa,
                 kraj = miasto.Kraj,
+                strefa = miasto.Strefa,
                 lat = miasto.Lat,
                 lon = miasto.Lon,
                 geonameId = miasto.GeonameId,
@@ -139,12 +144,12 @@ public class Cities : MonoBehaviour
         bool polnoc = miejsca.Any(x => x.lat > 0);
         bool poludnie = miejsca.Any(x => x.lat < 0);
 
-        Debug.Log("Cities: miasta na liœcie: " + miejsca.Count + " (kontynentów: " + liczbaKontynentow + ")" + ", pó³kula pó³nocna: " + polnoc + ", pó³kula po³udniowa: " + poludnie);
+        Debug.Log("Cities: miasta na liÅ“cie: " + miejsca.Count + " (kontynentÃ³w: " + liczbaKontynentow + ")" + ", pÃ³Â³kula pÃ³Â³nocna: " + polnoc + ", pÃ³Â³kula poÂ³udniowa: " + poludnie);
 
         if (miejsca.Count < 20 || liczbaKontynentow < 5 || !polnoc || !poludnie)
         {
             Debug.LogWarning(
-                "Cities: lista nie spe³nia wymagañ KA-03.");
+                "Cities: lista nie speÂ³nia wymagaÃ± KA-03.");
         }
     }
 
@@ -180,7 +185,7 @@ public class Cities : MonoBehaviour
     void UstawLokalizacje(Miejsce m)
     {
         biezaca = m;
-        City.Ustaw(m.nazwa, m.lat, m.lon);
+        City.Ustaw(m.nazwa, m.lat, m.lon, m.strefa);
 
         PlayerPrefs.SetInt(KluczPrefs, m.geonameId);
         PlayerPrefs.Save();
@@ -189,8 +194,8 @@ public class Cities : MonoBehaviour
         for (int i = 0; i < przyciski.Length; i++)
             przyciski[i].GetComponent<Image>().color = (miejsca[i] == biezaca) ? kolorWybranego : kolorWiersza;
 
-        Debug.Log("Wybrano lokalizacjê: " + m.nazwa + ", " + m.kraj + " (" + FormatWsp(m.lat, m.lon) + ")");
-    }
+        Debug.Log("Wybrano lokalizacjÃª: " + m.nazwa + ", " + m.kraj + " (" + FormatWsp(m.lat, m.lon) + ")" + ", strefa czasowa: " + City.Strefa);
+    } 
 
     void Wybierz(Miejsce m)
     {
@@ -210,8 +215,8 @@ public class Cities : MonoBehaviour
 
     static string FormatWsp(float lat, float lon)
     {
-        return Mathf.Abs(lat).ToString("0.0", K) + "° " + (lat >= 0f ? "N" : "S") + "  " +
-               Mathf.Abs(lon).ToString("0.0", K) + "° " + (lon >= 0f ? "E" : "W");
+        return Mathf.Abs(lat).ToString("0.0", K) + "Â° " + (lat >= 0f ? "N" : "S") + "  " +
+               Mathf.Abs(lon).ToString("0.0", K) + "Â° " + (lon >= 0f ? "E" : "W");
     }
 
 
@@ -268,13 +273,13 @@ public class Cities : MonoBehaviour
         prt.anchoredPosition = new Vector2(0f, 25f);
         prt.sizeDelta = new Vector2(1100f, wysokosc);
 
-        var tytul = NowyTekst("Tytul", panel.transform, "Wybierz lokalizacjê", 34, TextAnchor.MiddleLeft, kolorAkcentu);
+        var tytul = NowyTekst("Tytul", panel.transform, "Wybierz lokalizacjÃª", 34, TextAnchor.MiddleLeft, kolorAkcentu);
         tytul.fontStyle = FontStyle.Bold;
         Ustaw(tytul.rectTransform, 24, 14, 520, 44);
 
         int liczbaKontynentow = miejsca.Select(x => x.kontynent).Distinct().Count();
         var info = NowyTekst("Info", panel.transform,
-            miejsca.Count + " miast, " + liczbaKontynentow + " kontynentów",
+            miejsca.Count + " miast, " + liczbaKontynentow + " kontynentÃ³w",
             20, TextAnchor.MiddleRight, new Color(0.7f, 0.77f, 0.9f));
         Ustaw(info.rectTransform, 560, 14, 370, 44);
 
@@ -299,7 +304,7 @@ public class Cities : MonoBehaviour
             Ustaw(t1.rectTransform, 12, 3, 316, 28);
 
             var t2 = NowyTekst("Wspolrzedne", b.transform,
-                Kontynenty[m.kontynent] + "  ·  " + FormatWsp(m.lat, m.lon),
+                Kontynenty[m.kontynent] + "  Â·  " + FormatWsp(m.lat, m.lon),
                 16, TextAnchor.MiddleLeft, new Color(0.75f, 0.82f, 0.95f));
             Ustaw(t2.rectTransform, 12, 31, 316, 22);
 
