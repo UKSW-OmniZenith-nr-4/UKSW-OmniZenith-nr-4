@@ -6,6 +6,7 @@ public static class SolarSystemObjects
 {
     public static void AddBodies(List<StarVisual> list, DateTime utc, double latDeg, double lonDeg)
     {
+        BodySprites.WyczyscPozycje();
         double jdTT = Ephemeris.JulianDateTT(utc);
 
         {
