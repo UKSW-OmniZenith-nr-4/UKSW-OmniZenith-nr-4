@@ -55,59 +55,6 @@ public class Cities : MonoBehaviour
         "Europa", "Azja", "Afryka", "Ameryka Pó³nocna", "Ameryka Po³udniowa", "Australia i Oceania"
     };
 
-    struct Kandydat
-    {
-        public string nazwy;
-        public float lat, lon;
-        public int kontynent;
-
-        public Kandydat(string nazwy, float lat, float lon, int kontynent)
-        {
-            this.nazwy = nazwy;
-            this.lat = lat;
-            this.lon = lon;
-            this.kontynent = kontynent;
-        }
-    }
-
-    static readonly Kandydat[] Kandydaci =
-    {
-        // Europa
-        new Kandydat("Reykjavik", 64.1f, -21.9f, 0),
-        new Kandydat("London", 51.5f, -0.1f, 0),
-        new Kandydat("Warsaw", 52.2f, 21.0f, 0),
-        new Kandydat("Athens", 38.0f, 23.7f, 0),
-        // Azja
-        new Kandydat("Tokyo", 35.7f, 139.7f, 1),
-        new Kandydat("Beijing|Peking", 39.9f, 116.4f, 1),
-        new Kandydat("Mumbai|Bombay", 19.1f, 72.9f, 1),
-        new Kandydat("Dubai", 25.3f, 55.3f, 1),
-        new Kandydat("Singapore", 1.3f, 103.8f, 1),
-        new Kandydat("Jakarta", -6.2f, 106.8f, 1),
-        // Afryka
-        new Kandydat("Cairo", 30.0f, 31.2f, 2),
-        new Kandydat("Lagos", 6.5f, 3.4f, 2),
-        new Kandydat("Nairobi", -1.3f, 36.8f, 2),
-        new Kandydat("Johannesburg", -26.2f, 28.0f, 2),
-        new Kandydat("Cape Town", -33.9f, 18.4f, 2),
-        // Ameryka Pó³nocna
-        new Kandydat("Anchorage", 61.2f, -149.9f, 3),
-        new Kandydat("New York|New York City", 40.7f, -74.0f, 3),
-        new Kandydat("Los Angeles", 34.1f, -118.2f, 3),
-        new Kandydat("Mexico City|Ciudad de Mexico", 19.4f, -99.1f, 3),
-        // Ameryka Po³udniowa
-        new Kandydat("Quito", -0.2f, -78.5f, 4),
-        new Kandydat("Bogota", 4.7f, -74.1f, 4),
-        new Kandydat("Lima", -12.0f, -77.0f, 4),
-        new Kandydat("Sao Paulo", -23.5f, -46.6f, 4),
-        new Kandydat("Buenos Aires", -34.6f, -58.4f, 4),
-        new Kandydat("Ushuaia", -54.8f, -68.3f, 4),
-        // Australia i Oceania
-        new Kandydat("Perth", -31.9f, 115.9f, 5),
-        new Kandydat("Sydney", -33.9f, 151.2f, 5),
-        new Kandydat("Auckland", -36.9f, 174.8f, 5),
-    };
-
     class Miejsce
     {
         public string nazwa, kraj;
@@ -151,68 +98,54 @@ public class Cities : MonoBehaviour
 
     void WczytajMiasta(DbManager dbm)
     {
-        var zWspolrzednymi = dbm.Db.Table<Miasto>().ToList().Where(c => c.MaWspolrzedne).ToList();
+        miejsca.Clear();
 
-        var poNazwie = new Dictionary<string, List<Miasto>>();
-        foreach (var c in zWspolrzednymi)
+        var miastaZBazy = dbm.Db.Table<Miasto>()
+            .Where(m => m.MaWspolrzedne)
+            .ToList();
+
+        var wybraneMiasta = WyborMiast.WybierzMiasta(miastaZBazy);
+
+        foreach (var miasto in wybraneMiasta)
         {
-            string klucz = Normalizuj(c.Nazwa);
-            if (!poNazwie.TryGetValue(klucz, out List<Miasto> lista))
+            int indeksKontynentu = Array.IndexOf(Kontynenty, miasto.Kontynent);
+
+            if (indeksKontynentu < 0)
             {
-                lista = new List<Miasto>();
-                poNazwie[klucz] = lista;
-            }
-            lista.Add(c);
-        }
-
-        foreach (var kand in Kandydaci)
-        {
-            Miasto najlepsze = null;
-            float najlepszaOdleglosc = float.MaxValue;
-
-            foreach (string alt in kand.nazwy.Split('|'))
-            {
-                if (!poNazwie.TryGetValue(Normalizuj(alt), out List<Miasto> lista)) continue;
-
-                foreach (var c in lista)
-                {
-                    float dLat = Mathf.Abs(c.Lat - kand.lat);
-                    float dLon = Mathf.Abs(c.Lon - kand.lon);
-                    if (dLat > 3f || dLon > 3f) continue;
-
-                    if (dLat + dLon < najlepszaOdleglosc)
-                    {
-                        najlepsze = c;
-                        najlepszaOdleglosc = dLat + dLon;
-                    }
-                }
-            }
-
-            if (najlepsze == null)
-            {
-                Debug.LogWarning("Cities: nie znaleziono w bazie miasta: " + kand.nazwy);
                 continue;
             }
 
             miejsca.Add(new Miejsce
             {
-                nazwa = najlepsze.Nazwa,
-                kraj = najlepsze.Kraj,
-                lat = najlepsze.Lat,
-                lon = najlepsze.Lon,
-                geonameId = najlepsze.GeonameId,
-                kontynent = kand.kontynent
+                nazwa = miasto.Nazwa,
+                kraj = miasto.Kraj,
+                lat = miasto.Lat,
+                lon = miasto.Lon,
+                geonameId = miasto.GeonameId,
+                kontynent = indeksKontynentu
             });
         }
 
-        miejsca = miejsca.OrderBy(x => x.kontynent).ThenByDescending(x => x.lat).ToList();
+        miejsca = miejsca
+            .OrderBy(x => x.kontynent)
+            .ThenByDescending(x => x.lat)
+            .ToList();
 
-        int liczbaKontynentow = miejsca.Select(x => x.kontynent).Distinct().Count();
-        Debug.Log("Cities: miasta na liœcie: " + miejsca.Count +
-                  " (kontynentów: " + liczbaKontynentow + ")");
-        if (miejsca.Count < 20 || liczbaKontynentow < 5)
-            Debug.LogWarning("Cities: lista nie spe³nia wymagañ (min. 20 miast, min. 5 kontynentów). " +
-                             "SprawdŸ nazwy w cities.csv i dopisz alternatywne po znaku '|'.");
+        int liczbaKontynentow = miejsca
+            .Select(x => x.kontynent)
+            .Distinct()
+            .Count();
+
+        bool polnoc = miejsca.Any(x => x.lat > 0);
+        bool poludnie = miejsca.Any(x => x.lat < 0);
+
+        Debug.Log("Cities: miasta na liœcie: " + miejsca.Count + " (kontynentów: " + liczbaKontynentow + ")" + ", pó³kula pó³nocna: " + polnoc + ", pó³kula po³udniowa: " + poludnie);
+
+        if (miejsca.Count < 20 || liczbaKontynentow < 5 || !polnoc || !poludnie)
+        {
+            Debug.LogWarning(
+                "Cities: lista nie spe³nia wymagañ KA-03.");
+        }
     }
 
     static string Normalizuj(string s)
