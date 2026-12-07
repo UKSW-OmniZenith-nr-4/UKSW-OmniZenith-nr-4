@@ -22,6 +22,7 @@ public class SkyBuilder : MonoBehaviour
         if (dbManager == null)
         {
             Debug.LogError("SkyBuilder: brak DbManager w scenie.");
+            return;
         }
 
         // Oczekiwanie na gotowoœæ katalogu gwiazd 
@@ -54,7 +55,12 @@ public class SkyBuilder : MonoBehaviour
         }
     }
 
-    void PrzeliczNiebo()
+    public void PrzeliczNiebo()
+    {
+        PrzeliczNiebo(DateTime.UtcNow);
+    }
+
+    public void PrzeliczNiebo(DateTime now)
     {
         var dbm = FindAnyObjectByType<DbManager>();
         if (dbm == null || dbm.Db == null)
@@ -94,7 +100,6 @@ public class SkyBuilder : MonoBehaviour
             .Where(g => g.Mag <= maks && g.Mag > -20f)
             .ToList();
 
-        DateTime now = DateTime.UtcNow;
         var widoczne = new List<StarVisual>(gwiazdy.Count);
 
         foreach (var g in gwiazdy)
