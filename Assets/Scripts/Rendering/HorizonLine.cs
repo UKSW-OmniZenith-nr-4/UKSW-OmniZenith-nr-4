@@ -23,6 +23,15 @@ public class HorizonLine : MonoBehaviour
         GenerujSkaleAzymutu();
     }
 
+    Vector3 ObliczPozycje(float azymut, float wysokosc = 0f)
+    {
+        float az = azymut * Mathf.Deg2Rad;
+        float x = Mathf.Sin(az) * radius;
+        float z = Mathf.Cos(az) * radius;
+
+        return new Vector3(x, wysokosc, z);
+    }
+
     void GenerujLinieHoryzontu()
     {
         LineRenderer line = GetComponent<LineRenderer>();
@@ -44,10 +53,8 @@ public class HorizonLine : MonoBehaviour
 
         for (int i=0; i<segments; i++)
         {
-            float az = (360f * i / segments) * Mathf.Deg2Rad;
-            float x = Mathf.Sin(az) * radius;
-            float z = Mathf.Cos(az) * radius;
-            line.SetPosition(i, new Vector3(x, 0f, z));
+            float azymut = 360f * i / segments;
+            line.SetPosition(i, ObliczPozycje(azymut));
         }
     }
 
@@ -58,10 +65,6 @@ public class HorizonLine : MonoBehaviour
 
         for (int azymut = 0; azymut < 360; azymut += krok)
         {
-            float az = azymut * Mathf.Deg2Rad;
-            float x = Mathf.Sin(az) * radius;
-            float z = Mathf.Cos(az) * radius;
-
             bool glownaKreska = azymut % glownyKrok == 0;
 
             float wysokosc = glownaKreska ? majorTickHeight : tickHeight;
@@ -89,8 +92,8 @@ public class HorizonLine : MonoBehaviour
                 line.sharedMaterial = material;
             }
 
-            line.SetPosition(0, new Vector3(x, 0f, z));
-            line.SetPosition(1, new Vector3(x, wysokosc, z));
+            line.SetPosition(0, ObliczPozycje(azymut));
+            line.SetPosition(1, ObliczPozycje(azymut, wysokosc));
         }
     }
 }
