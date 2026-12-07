@@ -39,7 +39,7 @@ public static class City
 
 public class Cities : MonoBehaviour
 {
-    [Header("Wygl¹d")]
+    [Header("WyglÂ¹d")]
     public int rozmiarCzcionki = 22;
     public Color kolorAkcentu = new Color(1f, 0.82f, 0.35f);
     public Color kolorPanelu = new Color(0.05f, 0.07f, 0.12f, 0.97f);
@@ -55,60 +55,7 @@ public class Cities : MonoBehaviour
 
     static readonly string[] Kontynenty =
     {
-        "Europa", "Azja", "Afryka", "Ameryka Pó³nocna", "Ameryka Po³udniowa", "Australia i Oceania"
-    };
-
-    struct Kandydat
-    {
-        public string nazwy;
-        public float lat, lon;
-        public int kontynent;
-
-        public Kandydat(string nazwy, float lat, float lon, int kontynent)
-        {
-            this.nazwy = nazwy;
-            this.lat = lat;
-            this.lon = lon;
-            this.kontynent = kontynent;
-        }
-    }
-
-    static readonly Kandydat[] Kandydaci =
-    {
-        // Europa
-        new Kandydat("Reykjavik", 64.1f, -21.9f, 0),
-        new Kandydat("London", 51.5f, -0.1f, 0),
-        new Kandydat("Warsaw", 52.2f, 21.0f, 0),
-        new Kandydat("Athens", 38.0f, 23.7f, 0),
-        // Azja
-        new Kandydat("Tokyo", 35.7f, 139.7f, 1),
-        new Kandydat("Beijing|Peking", 39.9f, 116.4f, 1),
-        new Kandydat("Mumbai|Bombay", 19.1f, 72.9f, 1),
-        new Kandydat("Dubai", 25.3f, 55.3f, 1),
-        new Kandydat("Singapore", 1.3f, 103.8f, 1),
-        new Kandydat("Jakarta", -6.2f, 106.8f, 1),
-        // Afryka
-        new Kandydat("Cairo", 30.0f, 31.2f, 2),
-        new Kandydat("Lagos", 6.5f, 3.4f, 2),
-        new Kandydat("Nairobi", -1.3f, 36.8f, 2),
-        new Kandydat("Johannesburg", -26.2f, 28.0f, 2),
-        new Kandydat("Cape Town", -33.9f, 18.4f, 2),
-        // Ameryka Pó³nocna
-        new Kandydat("Anchorage", 61.2f, -149.9f, 3),
-        new Kandydat("New York|New York City", 40.7f, -74.0f, 3),
-        new Kandydat("Los Angeles", 34.1f, -118.2f, 3),
-        new Kandydat("Mexico City|Ciudad de Mexico", 19.4f, -99.1f, 3),
-        // Ameryka Po³udniowa
-        new Kandydat("Quito", -0.2f, -78.5f, 4),
-        new Kandydat("Bogota", 4.7f, -74.1f, 4),
-        new Kandydat("Lima", -12.0f, -77.0f, 4),
-        new Kandydat("Sao Paulo", -23.5f, -46.6f, 4),
-        new Kandydat("Buenos Aires", -34.6f, -58.4f, 4),
-        new Kandydat("Ushuaia", -54.8f, -68.3f, 4),
-        // Australia i Oceania
-        new Kandydat("Perth", -31.9f, 115.9f, 5),
-        new Kandydat("Sydney", -33.9f, 151.2f, 5),
-        new Kandydat("Auckland", -36.9f, 174.8f, 5),
+        "Europa", "Azja", "Afryka", "Ameryka PÃ³Â³nocna", "Ameryka PoÂ³udniowa", "Australia i Oceania"
     };
 
     class Miejsce
@@ -142,7 +89,7 @@ public class Cities : MonoBehaviour
         WczytajMiasta(dbManager);
         if (miejsca.Count == 0)
         {
-            Debug.LogWarning("Cities: ¿adne z miast nie zosta³o znalezione w bazie");
+            Debug.LogWarning("Cities: Â¿adne z miast nie zostaÂ³o znalezione w bazie");
             return;
         }
 
@@ -155,69 +102,55 @@ public class Cities : MonoBehaviour
 
     void WczytajMiasta(DbManager dbm)
     {
-        var zWspolrzednymi = dbm.Db.Table<Miasto>().ToList().Where(c => c.MaWspolrzedne).ToList();
+        miejsca.Clear();
 
-        var poNazwie = new Dictionary<string, List<Miasto>>();
-        foreach (var c in zWspolrzednymi)
+        var miastaZBazy = dbm.Db.Table<Miasto>()
+            .Where(m => m.MaWspolrzedne)
+            .ToList();
+
+        var wybraneMiasta = WyborMiast.WybierzMiasta(miastaZBazy);
+
+        foreach (var miasto in wybraneMiasta)
         {
-            string klucz = Normalizuj(c.Nazwa);
-            if (!poNazwie.TryGetValue(klucz, out List<Miasto> lista))
+            int indeksKontynentu = Array.IndexOf(Kontynenty, miasto.Kontynent);
+
+            if (indeksKontynentu < 0)
             {
-                lista = new List<Miasto>();
-                poNazwie[klucz] = lista;
-            }
-            lista.Add(c);
-        }
-
-        foreach (var kand in Kandydaci)
-        {
-            Miasto najlepsze = null;
-            float najlepszaOdleglosc = float.MaxValue;
-
-            foreach (string alt in kand.nazwy.Split('|'))
-            {
-                if (!poNazwie.TryGetValue(Normalizuj(alt), out List<Miasto> lista)) continue;
-
-                foreach (var c in lista)
-                {
-                    float dLat = Mathf.Abs(c.Lat - kand.lat);
-                    float dLon = Mathf.Abs(c.Lon - kand.lon);
-                    if (dLat > 3f || dLon > 3f) continue;
-
-                    if (dLat + dLon < najlepszaOdleglosc)
-                    {
-                        najlepsze = c;
-                        najlepszaOdleglosc = dLat + dLon;
-                    }
-                }
-            }
-
-            if (najlepsze == null)
-            {
-                Debug.LogWarning("Cities: nie znaleziono w bazie miasta: " + kand.nazwy);
                 continue;
             }
 
             miejsca.Add(new Miejsce
             {
-                nazwa = najlepsze.Nazwa,
-                kraj = najlepsze.Kraj,
-                strefa = najlepsze.Strefa,
-                lat = najlepsze.Lat,
-                lon = najlepsze.Lon,
-                geonameId = najlepsze.GeonameId,
-                kontynent = kand.kontynent
+                nazwa = miasto.Nazwa,
+                kraj = miasto.Kraj,
+                strefa = miasto.Strefa,
+                lat = miasto.Lat,
+                lon = miasto.Lon,
+                geonameId = miasto.GeonameId,
+                kontynent = indeksKontynentu
             });
         }
 
-        miejsca = miejsca.OrderBy(x => x.kontynent).ThenByDescending(x => x.lat).ToList();
+        miejsca = miejsca
+            .OrderBy(x => x.kontynent)
+            .ThenByDescending(x => x.lat)
+            .ToList();
 
-        int liczbaKontynentow = miejsca.Select(x => x.kontynent).Distinct().Count();
-        Debug.Log("Cities: miasta na liœcie: " + miejsca.Count +
-                  " (kontynentów: " + liczbaKontynentow + ")");
-        if (miejsca.Count < 20 || liczbaKontynentow < 5)
-            Debug.LogWarning("Cities: lista nie spe³nia wymagañ (min. 20 miast, min. 5 kontynentów). " +
-                             "SprawdŸ nazwy w cities.csv i dopisz alternatywne po znaku '|'.");
+        int liczbaKontynentow = miejsca
+            .Select(x => x.kontynent)
+            .Distinct()
+            .Count();
+
+        bool polnoc = miejsca.Any(x => x.lat > 0);
+        bool poludnie = miejsca.Any(x => x.lat < 0);
+
+        Debug.Log("Cities: miasta na liÅ“cie: " + miejsca.Count + " (kontynentÃ³w: " + liczbaKontynentow + ")" + ", pÃ³Â³kula pÃ³Â³nocna: " + polnoc + ", pÃ³Â³kula poÂ³udniowa: " + poludnie);
+
+        if (miejsca.Count < 20 || liczbaKontynentow < 5 || !polnoc || !poludnie)
+        {
+            Debug.LogWarning(
+                "Cities: lista nie speÂ³nia wymagaÃ± KA-03.");
+        }
     }
 
     static string Normalizuj(string s)
@@ -261,7 +194,7 @@ public class Cities : MonoBehaviour
         for (int i = 0; i < przyciski.Length; i++)
             przyciski[i].GetComponent<Image>().color = (miejsca[i] == biezaca) ? kolorWybranego : kolorWiersza;
 
-        Debug.Log("Wybrano lokalizacjê: " + m.nazwa + ", " + m.kraj + " (" + FormatWsp(m.lat, m.lon) + ")" + ", strefa czasowa: " + City.Strefa);
+        Debug.Log("Wybrano lokalizacjÃª: " + m.nazwa + ", " + m.kraj + " (" + FormatWsp(m.lat, m.lon) + ")" + ", strefa czasowa: " + City.Strefa);
     } 
 
     void Wybierz(Miejsce m)
@@ -282,8 +215,8 @@ public class Cities : MonoBehaviour
 
     static string FormatWsp(float lat, float lon)
     {
-        return Mathf.Abs(lat).ToString("0.0", K) + "° " + (lat >= 0f ? "N" : "S") + "  " +
-               Mathf.Abs(lon).ToString("0.0", K) + "° " + (lon >= 0f ? "E" : "W");
+        return Mathf.Abs(lat).ToString("0.0", K) + "Â° " + (lat >= 0f ? "N" : "S") + "  " +
+               Mathf.Abs(lon).ToString("0.0", K) + "Â° " + (lon >= 0f ? "E" : "W");
     }
 
 
@@ -340,13 +273,13 @@ public class Cities : MonoBehaviour
         prt.anchoredPosition = new Vector2(0f, 25f);
         prt.sizeDelta = new Vector2(1100f, wysokosc);
 
-        var tytul = NowyTekst("Tytul", panel.transform, "Wybierz lokalizacjê", 34, TextAnchor.MiddleLeft, kolorAkcentu);
+        var tytul = NowyTekst("Tytul", panel.transform, "Wybierz lokalizacjÃª", 34, TextAnchor.MiddleLeft, kolorAkcentu);
         tytul.fontStyle = FontStyle.Bold;
         Ustaw(tytul.rectTransform, 24, 14, 520, 44);
 
         int liczbaKontynentow = miejsca.Select(x => x.kontynent).Distinct().Count();
         var info = NowyTekst("Info", panel.transform,
-            miejsca.Count + " miast, " + liczbaKontynentow + " kontynentów",
+            miejsca.Count + " miast, " + liczbaKontynentow + " kontynentÃ³w",
             20, TextAnchor.MiddleRight, new Color(0.7f, 0.77f, 0.9f));
         Ustaw(info.rectTransform, 560, 14, 370, 44);
 
@@ -371,7 +304,7 @@ public class Cities : MonoBehaviour
             Ustaw(t1.rectTransform, 12, 3, 316, 28);
 
             var t2 = NowyTekst("Wspolrzedne", b.transform,
-                Kontynenty[m.kontynent] + "  ·  " + FormatWsp(m.lat, m.lon),
+                Kontynenty[m.kontynent] + "  Â·  " + FormatWsp(m.lat, m.lon),
                 16, TextAnchor.MiddleLeft, new Color(0.75f, 0.82f, 0.95f));
             Ustaw(t2.rectTransform, 12, 31, 316, 22);
 
