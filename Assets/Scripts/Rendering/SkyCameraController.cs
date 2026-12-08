@@ -8,6 +8,7 @@ public class SkyCameraController : MonoBehaviour
     public float minFov = 10f;
     public float maxFov = 90f;
     public float zoomStep = 5f;
+    public float keyboardSpeed = 45f;
     Camera cam;
 
     void Start()
@@ -18,8 +19,57 @@ public class SkyCameraController : MonoBehaviour
         pitch = e.x > 180f ? e.x - 360f : e.x;
     }
 
+    void ObrocKamere(float zmianaYaw, float zmianaPitch)
+    {
+        yaw += zmianaYaw; // obrot poziomy
+        pitch += zmianaPitch; // nachylenie pionowe
+
+        pitch = Mathf.Clamp(pitch, -90f, 90f);
+
+        transform.rotation = Quaternion.Euler(pitch, yaw, 0f);
+    }
+
+    float ObliczPredkoscObrotu(float fov)
+    {
+        return keyboardSpeed * (fov / maxFov);
+    }
+
+    void ObsluzKlawiature()
+    {
+        var keyboard = Keyboard.current;
+
+        if(keyboard == null)
+        {
+            return;
+        }
+
+        float poziom = 0f;
+        float pion = 0f;
+
+        if (keyboard.leftArrowKey.isPressed)
+            poziom -= 1f;
+
+        if (keyboard.rightArrowKey.isPressed)
+            poziom += 1f;
+
+        if (keyboard.upArrowKey.isPressed)
+            pion -= 1f;
+
+        if (keyboard.downArrowKey.isPressed)
+            pion += 1f;
+
+        if (poziom == 0f && pion == 0f)
+            return;
+
+        float krok = ObliczPredkoscObrotu(cam.fieldOfView) * Time.deltaTime;
+
+        ObrocKamere(poziom * krok, pion * krok);
+    }
+
     void Update()
     {
+        ObsluzKlawiature();
+
         var mouse = Mouse.current;
         if (mouse == null) return;
 
@@ -31,10 +81,7 @@ public class SkyCameraController : MonoBehaviour
         {
             Vector2 delta = mouse.delta.ReadValue();
             float degPerPixel = cam.fieldOfView / Screen.height;
-            yaw -= delta.x * degPerPixel;
-            pitch += delta.y * degPerPixel;
-            pitch = Mathf.Clamp(pitch, -90f, 90f);
-            transform.rotation = Quaternion.Euler(pitch, yaw, 0f);
+            ObrocKamere(-delta.x * degPerPixel, delta.y * degPerPixel);
         }
     }
 }

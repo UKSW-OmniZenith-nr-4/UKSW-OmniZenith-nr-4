@@ -55,7 +55,7 @@ public class Cities : MonoBehaviour
 
     static readonly string[] Kontynenty =
     {
-        "Europa", "Azja", "Afryka", "Ameryka Pó³nocna", "Ameryka Po³udniowa", "Australia i Oceania"
+        "Europa", "Azja", "Afryka", "Ameryka Północna", "Ameryka Południowa", "Australia i Oceania"
     };
 
     class Miejsce
