@@ -103,7 +103,14 @@ Material:
     - _BumpScale: 1
     - _ClearCoatMask: 0
     - _ClearCoatSmoothness: 0
-    - _CoreSize: 0.286
+    - _CoreContrast: 8
+    - _CoreGain: 0.58
+    - _CoreGrey: 0.551
+    - _CoreMin: 0.517
+    - _CoreNeutral: 0
+    - _CoreSize: 0.196
+    - _CoreWhiteFrom: 0.704
+    - _CoreWhiteTo: 0.207
     - _Cull: 2
     - _Cutoff: 0.5
     - _DetailAlbedoMapScale: 1
@@ -114,8 +121,8 @@ Material:
     - _GlossMapScale: 0
     - _Glossiness: 0
     - _GlossyReflections: 0
-    - _HaloPower: 1.53
-    - _HaloStrength: 0.15
+    - _HaloPower: 3.36
+    - _HaloStrength: 0.54
     - _Metallic: 0
     - _OcclusionStrength: 1
     - _Parallax: 0.005
