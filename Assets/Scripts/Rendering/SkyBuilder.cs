@@ -11,6 +11,11 @@ public class SkyBuilder : MonoBehaviour
     public double longitude = 21.01;
     private DbManager dbManager;
 
+    [Header("Automatyczne odœwie¿anie nieba")]
+    [Min(1f)] // minimalna wartoœæ ustawiana w Inspektorze to 1s
+    public float interwalOdswiezania = 10f; // co ile sekund bedzie przeliczane niebo
+    private float czasDoOdswiezania; // czas pozosta³y do kolejnego przeliczenia nieba
+
     void Awake()
     {
         GetComponent<StarField>().useRandomTest = false;
@@ -22,6 +27,7 @@ public class SkyBuilder : MonoBehaviour
         if (dbManager == null)
         {
             Debug.LogError("SkyBuilder: brak DbManager w scenie.");
+            return;
         }
 
         // Oczekiwanie na gotowoœæ katalogu gwiazd 
@@ -34,6 +40,19 @@ public class SkyBuilder : MonoBehaviour
             dbManager.KatalogWczytany += PrzeliczNiebo;
         }
         
+    }
+
+    void Update()
+    {
+        if (dbManager == null || dbManager.Db == null || !dbManager.KatalogGotowy)
+        {
+            return;
+        }
+        czasDoOdswiezania -= Time.unscaledDeltaTime;
+        if(czasDoOdswiezania <= 0f)
+        {
+            PrzeliczNiebo();
+        }
     }
 
     void OnEnable()
@@ -54,7 +73,12 @@ public class SkyBuilder : MonoBehaviour
         }
     }
 
-    void PrzeliczNiebo()
+    public void PrzeliczNiebo()
+    {
+        PrzeliczNiebo(DateTime.UtcNow);
+    }
+
+    public void PrzeliczNiebo(DateTime now)
     {
         var dbm = FindAnyObjectByType<DbManager>();
         if (dbm == null || dbm.Db == null)
@@ -67,6 +91,8 @@ public class SkyBuilder : MonoBehaviour
         {
             return;
         }
+
+        czasDoOdswiezania = Mathf.Max(1f, interwalOdswiezania);
 
         if (City.Ustawiona)
         {
@@ -94,7 +120,6 @@ public class SkyBuilder : MonoBehaviour
             .Where(g => g.Mag <= maks && g.Mag > -20f)
             .ToList();
 
-        DateTime now = DateTime.UtcNow;
         var widoczne = new List<StarVisual>(gwiazdy.Count);
 
         foreach (var g in gwiazdy)

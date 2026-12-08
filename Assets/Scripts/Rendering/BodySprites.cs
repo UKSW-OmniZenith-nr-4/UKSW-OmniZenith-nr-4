@@ -99,6 +99,27 @@ public class BodySprites : MonoBehaviour
                     if (o != null && o.name == n.name) n.texture = o.texture;
     }
 
+    public static void WyczyscPozycje()
+    {
+        if (instance == null)
+        {
+            return;
+        }
+        foreach (var e in instance.entries)
+        {
+            if (e == null)
+            {
+                continue;
+            }
+            e.placed = false;
+
+            if(e.mr != null)
+            {
+                e.mr.enabled = false;
+            }
+        }
+    }
+
     public static void Place(string bodyName, float altDeg, float azDeg, float diameterDeg,
                              float mag, float bv, float sizeDeg)
     {
