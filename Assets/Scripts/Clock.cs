@@ -3,8 +3,8 @@ using System.Globalization;
 using UnityEngine;
 using UnityEngine.UI;
 
-// Wyœwietla aktualn¹ godzinê i datê wybranego miasta
-// lub czas systemowy, gdy strefa czasowa miasta jest niedostêpna
+// Wyœwietla aktualny czas systemowy i czas lokalny
+// wybrangeo miasta z uwzglêdnieniem jego strefy czasowej
 // w pasku na dole ekranu
 public class Clock : MonoBehaviour
 {
@@ -84,25 +84,28 @@ public class Clock : MonoBehaviour
         }
 
         DateTime utc = DateTime.UtcNow;
-        DateTime teraz = PobierzCzasLokalny(utc);
+        DateTime czasSystemowy = utc.ToLocalTime();
+        DateTime czasMiasta = PobierzCzasLokalny(utc);
 
-        if (teraz.Second == ostatniaSekunda) return;
-        ostatniaSekunda = teraz.Second;
+        if (utc.Second == ostatniaSekunda) return;
+        ostatniaSekunda = utc.Second;
 
-        string godzina = teraz.ToString("HH:mm:ss", kultura);
-        string data = teraz.ToString("dddd, d MMMM yyyy", kultura);
+        string godzinaSystemowa = czasSystemowy.ToString("HH:mm:ss", kultura);
+        string dataSystemowa = czasSystemowy.ToString("dd.MM.yyyy", kultura);
 
-        tekstGodzina.text = "";
+        tekstGodzina.text = $"Czas systemowy: {godzinaSystemowa}    {dataSystemowa}";
 
         if (City.Ustawiona && strefaMiasta != null)
         {
+            string godzinaMiasta = czasMiasta.ToString("HH:mm:ss", kultura);
+            string dataMiasta = czasMiasta.ToString("dd.MM.yyyy", kultura);
             TimeSpan przesuniecie = strefaMiasta.GetUtcOffset(utc);
             string utcTekst = FormatujPrzesuniecieUTC(przesuniecie);
-            tekstData.text = $"{City.Nazwa} ({utcTekst})   {godzina}   {data}";
+            tekstData.text = $"{City.Nazwa} ({utcTekst}): {godzinaMiasta}   {dataMiasta}";
         }
         else
         {
-            tekstData.text = $"{godzina}   {data}";
+            tekstData.text = $"Czas lokalny miasta: niedostêpny";
         }
     }
 
@@ -140,8 +143,24 @@ public class Clock : MonoBehaviour
         tlo.color = kolorTla;
         tlo.raycastTarget = false;
 
-        tekstGodzina = StworzTekst("Godzina", pasek.transform, TextAnchor.MiddleLeft);
+        tekstGodzina = StworzTekst("Godzina", pasek.transform, TextAnchor.MiddleRight);
+
         tekstData = StworzTekst("Data", pasek.transform, TextAnchor.MiddleRight);
+
+        tekstGodzina.fontSize = 24;
+        tekstData.fontSize = 24;
+
+        var rtSystemowy = tekstGodzina.rectTransform;
+        rtSystemowy.anchorMin = new Vector2(0.5f, 0f);
+        rtSystemowy.anchorMax = new Vector2(1f, 0.5f);
+        rtSystemowy.offsetMin = new Vector2(0f, 0f);
+        rtSystemowy.offsetMax = new Vector2(-20f, 0f);
+
+        var rtMiasta = tekstData.rectTransform;
+        rtMiasta.anchorMin = new Vector2(0.5f, 0.5f);
+        rtMiasta.anchorMax = new Vector2(1f, 1f);
+        rtMiasta.offsetMin = new Vector2(0f, 0f);
+        rtMiasta.offsetMax = new Vector2(-20f, 0f);
     }
 
     Text StworzTekst(string nazwa, Transform rodzic, TextAnchor wyrownanie)
