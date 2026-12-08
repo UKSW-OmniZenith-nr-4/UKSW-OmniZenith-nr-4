@@ -108,4 +108,46 @@ public class ClockTests
 
         Assert.AreEqual(utc.ToLocalTime(), wynik);
     }
+
+    [TestCase(13, 2026, 12, 9, 1)]
+    [TestCase(8, 2026, 12, 8, 20)]
+    [TestCase(-5, 2026, 12, 8, 7)]
+    [TestCase(-10, 2026, 12, 8, 2)]
+    public void PoprawnyCzasLokalnyRoznychStref(int przesuniecie, int rok, int miesiac, int dzien, int godzina)
+    {
+        FieldInfo pole = typ.GetField("strefaMiasta", BindingFlags.NonPublic | BindingFlags.Instance);
+        Assert.IsNotNull(pole);
+
+        TimeZoneInfo strefa = TimeZoneInfo.CreateCustomTimeZone("TestStrefa", TimeSpan.FromHours(przesuniecie), "TestStrefa", "TestStrefa");
+
+        pole.SetValue(zegar, strefa);
+
+        MethodInfo metoda = typ.GetMethod("PobierzCzasLokalny", BindingFlags.NonPublic | BindingFlags.Instance);
+        Assert.IsNotNull(metoda);
+
+        DateTime utc = new DateTime(2026, 12, 8, 12, 0, 0, DateTimeKind.Utc);
+
+        DateTime wynik = (DateTime)metoda.Invoke(zegar, new object[] { utc });
+
+        Assert.AreEqual(new DateTime(rok, miesiac, dzien, godzina, 0, 0), wynik);
+    }
+
+    [Test] 
+    public void PoprawnaZmianaDatyNaPoprzedniDzien()
+    {
+        FieldInfo pole = typ.GetField("strefaMiasta", BindingFlags.NonPublic | BindingFlags.Instance);
+        Assert.IsNotNull(pole);
+
+        TimeZoneInfo strefa = TimeZoneInfo.CreateCustomTimeZone("TestUTCMinus5", TimeSpan.FromHours(-5), "TestUTCMinus5", "TestUTCMinus5");
+        pole.SetValue(zegar, strefa);
+
+        MethodInfo metoda = typ.GetMethod("PobierzCzasLokalny", BindingFlags.NonPublic | BindingFlags.Instance);
+        Assert.IsNotNull(metoda);
+
+        DateTime utc = new DateTime(2026, 12, 8, 2, 0, 0, DateTimeKind.Utc);
+
+        DateTime wynik = (DateTime)metoda.Invoke(zegar, new object[] { utc });
+
+        Assert.AreEqual(new DateTime(2026, 12, 7, 21, 0, 0), wynik);
+    }
 }
