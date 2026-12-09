@@ -4,6 +4,8 @@ using System.Text.Json;
 using System.Threading.Tasks;
 using System.Collections.Generic;
 using System.Globalization;
+using System.IO;
+using System.Text;
 
 class Program
 {
@@ -18,11 +20,11 @@ class Program
         {
             var miasta = new[]
             {
-                (Nazwa: "Warsaw", Lat: 52.229770660400391, Lon: 21.01177978515625),
+                (GeonameId: 756135, Nazwa: "Warsaw", Lat: 52.229770660400391, Lon: 21.01177978515625),
 
-                (Nazwa: "Sydney", Lat: -33.867851257324219, Lon: 151.20732116699219),
+                (GeonameId: 2147714, Nazwa: "Sydney", Lat: -33.867851257324219, Lon: 151.20732116699219),
 
-                (Nazwa: "Quito", Lat: -0.22984999418258667, Lon: -78.524948120117188)
+                (GeonameId: 3652462, Nazwa: "Quito", Lat: -0.22984999418258667, Lon: -78.524948120117188)
             };
 
             var daty = new[]
@@ -51,6 +53,11 @@ class Program
                 "Capella"
             };
 
+            var rekordyCsv = new List<string>
+            {
+                "GeonameId,Miasto,Lat,Lon,UTC,Obiekt,Alt,Az"
+            };
+
             int licznik = 0;
             int oczekiwanaLiczbaRekordow = miasta.Length * daty.Length * obiekty.Length;
 
@@ -63,7 +70,18 @@ class Program
                     await UstawCzas(data);
                     foreach (var obiekt in obiekty)
                     {
-                        await PobierzPozycjeObiektu(obiekt);
+                        var pozycja = await PobierzPozycjeObiektu(obiekt);
+                        string rekord = string.Join(",",
+                            miasto.GeonameId.ToString(CultureInfo.InvariantCulture),
+                            miasto.Nazwa,
+                            miasto.Lat.ToString("R", CultureInfo.InvariantCulture),
+                            miasto.Lon.ToString("R", CultureInfo.InvariantCulture),
+                            data.ToString("yyyy-MM-dd'T'HH:mm:ss'Z'", CultureInfo.InvariantCulture),
+                            obiekt,
+                            pozycja.Wysokosc.ToString("F6", CultureInfo.InvariantCulture),
+                            pozycja.Azymut.ToString("F6", CultureInfo.InvariantCulture)
+                        );
+                        rekordyCsv.Add(rekord);
                         licznik++;
                         Console.WriteLine($"Postęp: {licznik}/{oczekiwanaLiczbaRekordow}");
                     }
@@ -73,6 +91,14 @@ class Program
             {
                 throw new Exception("Nie pobrano wszystkich pozycji referencyjnych.");
             }
+
+            if (rekordyCsv.Count != oczekiwanaLiczbaRekordow + 1)
+            {
+                throw new Exception("Niepoprawna liczba rekordów w pliku CSV.");
+            }
+
+            ZapiszCsv(rekordyCsv);
+
             Console.WriteLine("\nPodsumowanie: ");
             Console.WriteLine($"Liczba miast: {miasta.Length}");
             Console.WriteLine($"Liczba dat: {daty.Length}");
@@ -151,7 +177,7 @@ class Program
         Console.WriteLine("Upływ czasu: zatrzymany");
     }
 
-    private static async Task PobierzPozycjeObiektu(string nazwa)
+    private static async Task<(double Wysokosc, double Azymut)>PobierzPozycjeObiektu(string nazwa)
     {
         string adres = $"api/objects/info?name={Uri.EscapeDataString(nazwa)}&format=json";
 
@@ -188,6 +214,11 @@ class Program
         double azymut = drugieDane
             .GetProperty("azimuth-geometric").GetDouble();
 
+        if (!double.IsFinite(pierwszaWysokosc) || !double.IsFinite(pierwszyAzymut) || !double.IsFinite(wysokosc) || !double.IsFinite(azymut) || wysokosc < -90.0 || wysokosc > 90.0 || azymut < 0.0 || azymut >= 360.0)
+        {
+            throw new Exception($"Niepoprawne współrzędne obiektu: {nazwa}");
+        }
+
         double roznicaWysokosci = Math.Abs(pierwszaWysokosc - wysokosc);
 
         double roznicaAzymutu = Math.Abs(pierwszyAzymut - azymut) % 360.0;
@@ -204,6 +235,7 @@ class Program
         Console.WriteLine($"Obiekt: {nazwa}");
         Console.WriteLine($"Wysokość: {wysokosc:F6}°");
         Console.WriteLine($"Azymut: {azymut:F6}°");
+        return (wysokosc, azymut);
     }
 
     private static async Task UstawLokalizacje(string nazwa, double lat, double lon)
@@ -245,5 +277,42 @@ class Program
         Console.WriteLine($"\nLokalizacja: {nazwa}");
         Console.WriteLine($"Szerokość: {aktualnaLat:F6}°");
         Console.WriteLine($"Długość: {aktualnaLon:F6}°");
+    }
+
+    private static void ZapiszCsv(List<string> rekordy)
+    {
+        string katalogProjektu = Directory.GetCurrentDirectory();
+
+        string katalogAssets = Path.Combine(katalogProjektu, "Assets");
+
+        if (!Directory.Exists(katalogAssets))
+        {
+            throw new Exception("Generator należy uruchomić z głównego katalogu projektu Unity.");
+        }
+
+        string katalogDocelowy = Path.Combine(katalogAssets, "StreamingAssets");
+
+        Directory.CreateDirectory(katalogDocelowy);
+
+        string sciezka = Path.Combine(katalogDocelowy, "DaneReferencyjne.csv");
+
+        string sciezkaTymczasowa = sciezka + ".tmp";
+
+        try
+        {
+            File.WriteAllLines(sciezkaTymczasowa, rekordy, new UTF8Encoding(false));
+
+            File.Move(sciezkaTymczasowa, sciezka, true);
+        }
+        finally
+        {
+            if (File.Exists(sciezkaTymczasowa))
+            {
+                File.Delete(sciezkaTymczasowa);
+            }
+        }
+
+        Console.WriteLine($"\nZapisano plik CSV: {sciezka}");
+        Console.WriteLine($"Liczba zapisanych rekordów: {rekordy.Count - 1}");
     }
 }
