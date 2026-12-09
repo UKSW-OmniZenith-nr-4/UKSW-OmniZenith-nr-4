@@ -32,20 +32,53 @@ class Program
                 new DateTime(2026, 12, 15, 18, 0, 0, DateTimeKind.Utc)
             };
 
+            var obiekty = new[]
+            {
+                // Słońce i Księżyc
+                "Sun",
+                "Moon",
+                // Planety
+                "Mercury",
+                "Venus",
+                "Mars",
+                "Jupiter",
+                "Saturn",
+                // Jasne gwiazdy
+                "Sirius",
+                "Betelgeuse",
+                "Rigel",
+                "Vega",
+                "Capella"
+            };
+
+            int licznik = 0;
+            int oczekiwanaLiczbaRekordow = miasta.Length * daty.Length * obiekty.Length;
+
             foreach (var miasto in miasta)
             {
-                await UstawLokalizacje(
-                    miasto.Nazwa, miasto.Lat, miasto.Lon);
+                await UstawLokalizacje(miasto.Nazwa, miasto.Lat, miasto.Lon);
 
                 foreach (var data in daty)
                 {
                     await UstawCzas(data);
-                    await PobierzPozycjeObiektu("Sun");
-                    await PobierzPozycjeObiektu("Moon");
-                    await PobierzPozycjeObiektu("Mars");
-                    await PobierzPozycjeObiektu("Sirius");
+                    foreach (var obiekt in obiekty)
+                    {
+                        await PobierzPozycjeObiektu(obiekt);
+                        licznik++;
+                        Console.WriteLine($"Postęp: {licznik}/{oczekiwanaLiczbaRekordow}");
+                    }
                 }
             }
+            if (licznik != oczekiwanaLiczbaRekordow)
+            {
+                throw new Exception("Nie pobrano wszystkich pozycji referencyjnych.");
+            }
+            Console.WriteLine("\nPodsumowanie: ");
+            Console.WriteLine($"Liczba miast: {miasta.Length}");
+            Console.WriteLine($"Liczba dat: {daty.Length}");
+            Console.WriteLine($"Liczba obiektów: {obiekty.Length}");
+            Console.WriteLine($"Liczba rekordów: {licznik}");
+            Console.WriteLine("Pobieranie danych zakończone pomyślnie.");
         }
         catch (Exception ex)
         {
