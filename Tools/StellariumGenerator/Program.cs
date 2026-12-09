@@ -16,17 +16,36 @@ class Program
     {
         try
         {
-            await UstawLokalizacje("Warsaw", 52.229770660400391, 21.01177978515625);
+            var miasta = new[]
+            {
+                (Nazwa: "Warsaw", Lat: 52.229770660400391, Lon: 21.01177978515625),
 
-            await PobierzPozycjeObiektu("Sun");
+                (Nazwa: "Sydney", Lat: -33.867851257324219, Lon: 151.20732116699219),
 
-            await UstawLokalizacje("Sydney", -33.867851257324219, 151.20732116699219);
+                (Nazwa: "Quito", Lat: -0.22984999418258667, Lon: -78.524948120117188)
+            };
 
-            await PobierzPozycjeObiektu("Sun");
+            var daty = new[]
+            {
+                new DateTime(2026, 1, 15, 6, 0, 0, DateTimeKind.Utc),
+                new DateTime(2026, 6, 15, 12, 0, 0, DateTimeKind.Utc),
+                new DateTime(2026, 12, 15, 18, 0, 0, DateTimeKind.Utc)
+            };
 
-            await UstawLokalizacje("Quito", -0.22984999418258667, -78.524948120117188);
+            foreach (var miasto in miasta)
+            {
+                await UstawLokalizacje(
+                    miasto.Nazwa, miasto.Lat, miasto.Lon);
 
-            await PobierzPozycjeObiektu("Sun");
+                foreach (var data in daty)
+                {
+                    await UstawCzas(data);
+                    await PobierzPozycjeObiektu("Sun");
+                    await PobierzPozycjeObiektu("Moon");
+                    await PobierzPozycjeObiektu("Mars");
+                    await PobierzPozycjeObiektu("Sirius");
+                }
+            }
         }
         catch (Exception ex)
         {
@@ -35,26 +54,119 @@ class Program
         }
     }
 
+    private static double ObliczDzienJulianski(DateTime utc)
+    {
+        DateTime epokaUnix = new DateTime(1970, 1, 1, 0, 0, 0, DateTimeKind.Utc);
+        return 2440587.5 + (utc - epokaUnix).TotalDays;
+    }
+
+    private static async Task UstawCzas(DateTime utc)
+    {
+        if (utc.Kind != DateTimeKind.Utc)
+        {
+            throw new ArgumentException("Czas musi być podany w UTC.");
+        }
+
+        double jd = ObliczDzienJulianski(utc);
+
+        // Ustawienie daty przy działającej symulacji
+        using var parametry = new FormUrlEncodedContent(
+            new Dictionary<string, string>
+            {
+                { "time", jd.ToString("R", CultureInfo.InvariantCulture) },
+                { "timerate", (1.0 / 86400.0).ToString("R", CultureInfo.InvariantCulture) }
+            });
+
+        using var odpowiedz = await klient.PostAsync("api/main/time", parametry);
+
+        odpowiedz.EnsureSuccessStatusCode();
+
+        await Task.Delay(1000);
+
+        // Zatrzymanie czasu i ponowne ustawienie dokładnej daty
+        using var parametryStop = new FormUrlEncodedContent(
+            new Dictionary<string, string>
+            {
+                { "timerate", "0" },
+                { "time", jd.ToString("R", CultureInfo.InvariantCulture) }
+            });
+
+        using var odpowiedzStop = await klient.PostAsync("api/main/time", parametryStop);
+
+        odpowiedzStop.EnsureSuccessStatusCode();
+
+        await Task.Delay(1000);
+
+        string status = await klient.GetStringAsync("api/main/status");
+
+        using JsonDocument dokument = JsonDocument.Parse(status);
+
+        JsonElement czas = dokument.RootElement.GetProperty("time");
+
+        double aktualnyJd = czas.GetProperty("jday").GetDouble();
+        double predkoscCzasu = czas.GetProperty("timerate").GetDouble();
+
+        double roznicaSekund = Math.Abs(aktualnyJd - jd) * 86400.0;
+
+        if (roznicaSekund > 0.1 || predkoscCzasu != 0)
+        {
+            throw new Exception("Nie udało się poprawnie ustawić lub zatrzymać czasu.");
+        }
+
+        Console.WriteLine($"\nCzas UTC: {utc:yyyy-MM-dd HH:mm:ss}");
+        Console.WriteLine($"Dzień juliański: {aktualnyJd:F6}");
+        Console.WriteLine("Upływ czasu: zatrzymany");
+    }
+
     private static async Task PobierzPozycjeObiektu(string nazwa)
     {
         string adres = $"api/objects/info?name={Uri.EscapeDataString(nazwa)}&format=json";
 
-        string odpowiedz = await klient.GetStringAsync(adres);
+        // Pierwszy odczyt
+        string pierwszaOdpowiedz = await klient.GetStringAsync(adres);
 
-        using JsonDocument dokument = JsonDocument.Parse(odpowiedz);
+        await Task.Delay(500);
 
-        JsonElement dane = dokument.RootElement;
+        // Drugi odczyt
+        string drugaOdpowiedz = await klient.GetStringAsync(adres);
 
-        if (!dane.GetProperty("found").GetBoolean())
+        // Porównanie odpowiedzi
+        using JsonDocument pierwszyDokument = JsonDocument.Parse(pierwszaOdpowiedz);
+
+        using JsonDocument drugiDokument = JsonDocument.Parse(drugaOdpowiedz);
+
+        JsonElement pierwszeDane = pierwszyDokument.RootElement;
+        JsonElement drugieDane = drugiDokument.RootElement;
+
+        if (!pierwszeDane.GetProperty("found").GetBoolean() || !drugieDane.GetProperty("found").GetBoolean())
         {
             throw new Exception($"Nie znaleziono obiektu: {nazwa}");
         }
 
-        double wysokosc = dane
+        double pierwszaWysokosc = pierwszeDane
             .GetProperty("altitude-geometric").GetDouble();
 
-        double azymut = dane
+        double pierwszyAzymut = pierwszeDane
             .GetProperty("azimuth-geometric").GetDouble();
+
+        double wysokosc = drugieDane
+            .GetProperty("altitude-geometric").GetDouble();
+
+        double azymut = drugieDane
+            .GetProperty("azimuth-geometric").GetDouble();
+
+        double roznicaWysokosci = Math.Abs(pierwszaWysokosc - wysokosc);
+
+        double roznicaAzymutu = Math.Abs(pierwszyAzymut - azymut) % 360.0;
+
+        roznicaAzymutu = Math.Min(roznicaAzymutu, 360.0 - roznicaAzymutu);
+
+        const double tolerancja = 0.001;
+
+        if (roznicaWysokosci > tolerancja || roznicaAzymutu > tolerancja)
+        {
+            throw new Exception($"Niestabilne dane pozycji obiektu: {nazwa}");
+        }
 
         Console.WriteLine($"Obiekt: {nazwa}");
         Console.WriteLine($"Wysokość: {wysokosc:F6}°");
