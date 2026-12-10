@@ -124,7 +124,7 @@ public class SkyBuilder : MonoBehaviour
 
         foreach (var g in gwiazdy)
         {
-            CoordinateConverter.RaDecToAltAz(g.Ra, g.Dec, latitude, longitude, now, out double alt, out double az);
+            PozycjeObiektow.ObliczPozycjeGwiazdy(g, now, latitude, longitude, out double alt, out double az);
             //if (g.Nazwa == "Sirius" || g.Nazwa == "Betelgeuse" || g.Nazwa == "Rigel" || g.Nazwa == "Vega" || g.Nazwa == "Capella") //DO SPRAWDZENIA <1 C
             //    Debug.Log($"{g.Nazwa}: alt={alt:F2} az={az:F2}");
             if (alt < 0) continue;

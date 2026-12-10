@@ -1,3 +1,4 @@
+using System;
 using SQLite;
 
 // sqlite-net mapuje w³aœciwoœci { get; set; }, a nie pola
@@ -66,4 +67,30 @@ public class MetadaneKatalogGwiazd
     public int WersjaSchematu { get; set; }
     public float LimitMag { get; set; }
     public int LiczbaRekordow { get; set; }
+}
+
+public class PozycjaReferencyjna
+{
+    public int GeonameId { get; set; }
+    public string Miasto { get; set; }
+    public double Lat { get; set; }
+    public double Lon { get; set; }
+    public DateTime UTC { get; set; }
+    public string Obiekt { get; set; }
+    public double Alt { get; set; }
+    public double Az { get; set; }
+}
+
+public class WynikWeryfikacji
+{
+    public PozycjaReferencyjna Referencja { get; set; }
+
+    public double AltAplikacji { get; set; }
+    public double AzAplikacji { get; set; }
+
+    public double RoznicaAlt { get; set; }
+    public double RoznicaAz { get; set; }
+    public double RoznicaKatowa { get; set; }
+
+    public bool CzyPoprawny { get; set; }
 }

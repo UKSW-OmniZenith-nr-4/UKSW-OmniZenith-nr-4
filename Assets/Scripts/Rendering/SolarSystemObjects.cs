@@ -10,16 +10,13 @@ public static class SolarSystemObjects
         double jdTT = Ephemeris.JulianDateTT(utc);
 
         {
-            Ephemeris.SunJ2000(jdTT, out double ra, out double dec);
-            CoordinateConverter.RaDecToAltAz(ra, dec, latDeg, lonDeg, utc, out double alt, out double az);
+            PozycjeObiektow.ObliczPozycjeSlonca(utc, latDeg, lonDeg, out double alt, out double az);
             Add(list, "Sun", alt, az, -26.7f, 0.65f, 0.35f, 0.533f);
         }
 
         {
-            Ephemeris.MoonOfDate(jdTT, out double ra, out double dec, out double dist);
-            CoordinateConverter.EquatorialOfDateToAltAz(ra, dec, latDeg, lonDeg, utc, out double alt, out double az);
+            PozycjeObiektow.ObliczPozycjeKsiezyca(utc, latDeg, lonDeg, out double alt, out double az, out double dist);
             // topocentric correction (parallax up to ~1 degree)
-            alt -= Math.Asin(1.0 / dist) * 180.0 / Math.PI * Math.Cos(alt * Math.PI / 180.0);
             float moonDiam = (float)(2.0 * Math.Asin(0.2725 / dist) * 180.0 / Math.PI);
             Add(list, "Moon", alt, az, -12f, 0.5f, 0.3f, moonDiam);
         }
@@ -34,8 +31,7 @@ public static class SolarSystemObjects
     static void AddPlanet(List<StarVisual> list, Body body, float bv,
                           double jdTT, DateTime utc, double latDeg, double lonDeg)
     {
-        Ephemeris.PlanetJ2000(body, jdTT, out double ra, out double dec);
-        CoordinateConverter.RaDecToAltAz(ra, dec, latDeg, lonDeg, utc, out double alt, out double az);
+        PozycjeObiektow.ObliczPozycjePlanety(body, utc, latDeg, lonDeg, out double alt, out double az);
         Ephemeris.PlanetAppearance(body, jdTT, out double mag, out double diam);
         // sizeDeg = 0 -> point size is computed from magnitude, exactly like for stars
         Add(list, body.ToString(), alt, az, (float)mag, bv, 0f, (float)diam);
