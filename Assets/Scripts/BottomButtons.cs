@@ -21,6 +21,7 @@ public class BottomButtons : MonoBehaviour
     public Sprite namesOff;
     public Sprite catalogOn;
     public Sprite catalogOff;
+    public Sprite verificationIcon;
 
     [Header("Tla (puste = bez zmian)")]
     public Sprite citySprite;                          // tlo przycisku miasta
@@ -35,15 +36,24 @@ public class BottomButtons : MonoBehaviour
     GameObject trees;
     ConstellationLines cl;
 
-    Image treesBg, linesBg, namesBg, starsBg;
-    Text treesTxt, linesTxt, namesTxt, starsTxt;
+    Image treesBg, linesBg, namesBg, starsBg, verificationBg;
+    Text treesTxt, linesTxt, namesTxt, starsTxt, verificationTxt;
     KatalogGwiazd catalog;
     GameObject oldCatalogButton;
     System.Reflection.FieldInfo panelField;
+    PanelWeryfikacji verification;
 
     void Start()
     {
         font = UiFont.Get();
+
+        verification = FindFirstObjectByType<PanelWeryfikacji>();
+
+        if (verification == null)
+        {
+            var obiekt = new GameObject("Weryfikacja");
+            verification = obiekt.AddComponent<PanelWeryfikacji>();
+        }
 
         trees = GameObject.Find("Trees");
         var tt = FindFirstObjectByType<TreesToggle>();
@@ -76,10 +86,11 @@ public class BottomButtons : MonoBehaviour
             canvasRoot.gameObject.AddComponent<GraphicRaycaster>();
 
         float step = size + spacing;
-        treesBg = MakeButton("BtnTrees", parent, -1.5f * step, out treesTxt, ToggleTrees);
-        linesBg = MakeButton("BtnLines", parent, -0.5f * step, out linesTxt, ToggleLines);
-        namesBg = MakeButton("BtnNames", parent, 0.5f * step, out namesTxt, ToggleNames);
-        starsBg = MakeButton("BtnStars", parent, 1.5f * step, out starsTxt, ToggleCatalog);
+        treesBg = MakeButton("BtnTrees", parent, -2f * step, out treesTxt, ToggleTrees);
+        linesBg = MakeButton("BtnLines", parent, -1f * step, out linesTxt, ToggleLines);
+        namesBg = MakeButton("BtnNames", parent, 0f * step, out namesTxt, ToggleNames);
+        starsBg = MakeButton("BtnStars", parent, 1f * step, out starsTxt, ToggleCatalog);
+        verificationBg = MakeButton("BtnVerification", parent, 2f * step, out verificationTxt, ToggleVerification);
 
         Refresh();
     }
@@ -108,6 +119,14 @@ public class BottomButtons : MonoBehaviour
     void ToggleCatalog()
     {
         if (catalog != null) catalog.Przelacz();
+        Refresh();
+    }
+
+    void ToggleVerification()
+    {
+        if (verification != null)
+            verification.Przelacz();
+
         Refresh();
     }
 
@@ -177,6 +196,9 @@ public class BottomButtons : MonoBehaviour
 
         bool p = CatalogOpen();
         Apply(starsBg, starsTxt, p, catalogOn, catalogOff, "Katalog");
+
+        bool v = verification != null && verification.CzyOtwarty;
+        Apply(verificationBg, verificationTxt, true, verificationIcon, verificationIcon, "Weryfikacja");
     }
 
     // With icons: show the sprite (no tint, no text). Without: coloured button with text.
