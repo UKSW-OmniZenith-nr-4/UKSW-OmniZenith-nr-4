@@ -68,6 +68,9 @@ public class SkyCameraController : MonoBehaviour
 
     void Update()
     {
+        if (ZamykanieAplikacji.CzyOtwarte)
+            return;
+
         ObsluzKlawiature();
 
         var mouse = Mouse.current;
