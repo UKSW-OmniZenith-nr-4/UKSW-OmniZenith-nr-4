@@ -1,5 +1,6 @@
 using UnityEngine;
 using UnityEngine.UI;
+using System.Collections;
 
 // Bottom bar buttons (centre): trees ON/OFF, constellations ON/OFF, star catalogue (KatalogGwiazd).
 // Sits on the existing Clock bar (Clock.PasekTransform). The old OnGUI buttons of
@@ -44,6 +45,9 @@ public class BottomButtons : MonoBehaviour
     System.Reflection.FieldInfo panelField;
     PanelWeryfikacji verification;
     ZapisywanieWidokow zapisywanieWidokow;
+    GameObject saveMessagePanel;
+    Text saveMessageText;
+    Coroutine saveMessageCoroutine;
 
     void Start()
     {
@@ -95,6 +99,7 @@ public class BottomButtons : MonoBehaviour
         starsBg = MakeButton("BtnStars", parent, 0.5f * step, out starsTxt, ToggleCatalog);
         verificationBg = MakeButton("BtnVerification", parent, 1.5f * step, out verificationTxt, ToggleVerification);
         saveViewBg = MakeButton("BtnSaveView", parent, 2.5f * step, out saveViewTxt, SaveView);
+        CreateSaveMessage(parent);
 
         Refresh();
     }
@@ -141,10 +146,12 @@ public class BottomButtons : MonoBehaviour
             if(zapisywanieWidokow == null)
                 throw new System.InvalidOperationException("Nie znaleziono komponentu ZapisywanieWidokow.");
             ZapisanyWidok widok = zapisywanieWidokow.ZapiszWidok();
+            ShowSaveMessage("Widok nieba zosta³ zapisany.", true);
             Debug.Log($"Zapisano widok nieba. Id: {widok.Id}");
         }
         catch(System.Exception ex)
         {
+            ShowSaveMessage("Nie uda³o siê zapisaæ widoku.", false);
             Debug.LogError($"Wyst¹pi³ b³¹d podczas zapisywania widoku: {ex.Message}");
         }
     }
@@ -240,6 +247,46 @@ public class BottomButtons : MonoBehaviour
             txt.text = label;
             txt.color = on ? Color.black : Color.white;
         }
+    }
+
+    void CreateSaveMessage(Transform parent)
+    {
+        saveMessagePanel = new GameObject("SaveMessage", typeof(RectTransform), typeof(Image));
+        saveMessagePanel.transform.SetParent(parent, false);
+
+        var rt = (RectTransform)saveMessagePanel.transform;
+        rt.anchorMin = rt.anchorMax = rt.pivot = new Vector2(0.5f, 0.5f);
+        rt.anchoredPosition = new Vector2(0f, offsetY + size / 2f + 40f);
+        rt.sizeDelta = new Vector2(460f, 50f);
+
+        var bg = saveMessagePanel.GetComponent<Image>();
+        bg.color = new Color(0.08f, 0.08f, 0.12f, 0.9f);
+        bg.raycastTarget = false;
+
+        saveMessageText = MakeText("MessageText", saveMessagePanel.transform, 24, TextAnchor.MiddleCenter, Color.white);
+        Stretch((RectTransform)saveMessageText.transform, 10, 5, 10, 5);
+
+        saveMessagePanel.SetActive(false);
+    }
+
+    void ShowSaveMessage(string message, bool success)
+    {
+        if (saveMessageCoroutine != null)
+            StopCoroutine(saveMessageCoroutine);
+
+        saveMessageText.text = message;
+        saveMessageText.color = success ? new Color(0.65f, 0.9f, 0.7f) : new Color(1f, 0.45f, 0.45f);
+
+        saveMessagePanel.SetActive(true);
+        saveMessageCoroutine = StartCoroutine(HideSaveMessage());
+    }
+
+    IEnumerator HideSaveMessage()
+    {
+        yield return new WaitForSecondsRealtime(3f);
+
+        saveMessagePanel.SetActive(false);
+        saveMessageCoroutine = null;
     }
 
     // ---------- UI building ----------
