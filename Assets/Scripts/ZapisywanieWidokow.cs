@@ -133,24 +133,4 @@ public class ZapisywanieWidokow : MonoBehaviour
 
         return widok;
     }
-
-    [ContextMenu("Test zapisu widoku")]
-    private void TestZapisuWidoku()
-    {
-        try
-        {
-            ZapisanyWidok widok = ZapiszWidok();
-            Debug.Log($"Zapisano widok:" +
-             $"\nId: {widok.Id}" +
-             $"\nMiastoId: {widok.MiastoId?.ToString() ?? "NULL"}" +
-             $"\nLat: {widok.Lat}" +
-             $"\nLon: {widok.Lon}" +
-             $"\nCzas UTC: {widok.CzasUtc}" +
-             $"\nŚcieżka PNG: {widok.SciezkaPng}");
-        }
-        catch (Exception ex)
-        {
-            Debug.LogError($"Wystąpił błąd podczas zapisywania widoku: {ex.Message}");
-        }
-    }
 }
