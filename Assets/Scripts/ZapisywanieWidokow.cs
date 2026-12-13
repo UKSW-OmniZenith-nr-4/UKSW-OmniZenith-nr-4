@@ -6,12 +6,17 @@ public class ZapisywanieWidokow : MonoBehaviour
 {
     [Header("Kamera nieba")]
     [SerializeField] private Camera kamera;
+    private DbManager dbManager;
+    private SkyBuilder skyBuilder;
     private const string KatalogWidokow = "ZapisaneWidoki";
 
     void Awake()
     {
         if (kamera == null)
             kamera = Camera.main;
+
+        dbManager = FindAnyObjectByType<DbManager>();
+        skyBuilder = FindAnyObjectByType<SkyBuilder>();
     }
 
     public byte[] PrzechwycObraz()
@@ -76,13 +81,72 @@ public class ZapisywanieWidokow : MonoBehaviour
         return sciezkaWzgledna.Replace('\\', '/');
     }
 
+    public ZapisanyWidok ZapiszWidok()
+    {
+        if (dbManager == null || dbManager.Db == null || !dbManager.KatalogGotowy)
+            throw new InvalidOperationException("Baza danych nie jest gotowa.");
+
+        if (skyBuilder == null)
+            throw new InvalidOperationException("Nie znaleziono SkyBuilder.");
+
+        if (!skyBuilder.CzasObserwacjiUtc.HasValue)
+            throw new InvalidOperationException("Niebo nie zostało jeszcze przeliczone.");
+
+        if (!City.Ustawiona || City.Lat != skyBuilder.latitude || City.Lon != skyBuilder.longitude)
+            throw new InvalidOperationException("Lokalizacja obserwacji nie jest jeszcze gotowa.");
+
+        // Przygotowanie metadanych aktualnego widoku
+        var widok = new ZapisanyWidok
+        {
+            MiastoId = City.MiastoId,
+            Lat = skyBuilder.latitude,
+            Lon = skyBuilder.longitude,
+            CzasUtc = skyBuilder.CzasObserwacjiUtc.Value.ToUniversalTime().ToString("O")
+        };
+
+        // Zapis obrazu PNG
+        widok.SciezkaPng = ZapiszObraz();
+
+        try
+        {
+            // Zapis metadanych w bazie SQLite
+            if (dbManager.Db.Insert(widok) != 1)
+                throw new InvalidOperationException("Nie udało się zapisać rekordu widoku.");
+        }
+        catch
+        {
+            // Usunięcie obrazu w przypadku nieudanego zapisu do bazy
+            string sciezkaPelna = Path.Combine(Application.persistentDataPath, widok.SciezkaPng);
+
+            try
+            {
+                if (File.Exists(sciezkaPelna))
+                    File.Delete(sciezkaPelna);
+            }
+            catch (Exception ex)
+            {
+                Debug.LogWarning($"Nie udało się usunąć obrazu: {ex.Message}");
+            }
+
+            throw;
+        }
+
+        return widok;
+    }
+
     [ContextMenu("Test zapisu widoku")]
     private void TestZapisuWidoku()
     {
         try
         {
-            string sciezka = ZapiszObraz();
-            Debug.Log($"Zapisano widok: {sciezka}");
+            ZapisanyWidok widok = ZapiszWidok();
+            Debug.Log($"Zapisano widok:" +
+             $"\nId: {widok.Id}" +
+             $"\nMiastoId: {widok.MiastoId?.ToString() ?? "NULL"}" +
+             $"\nLat: {widok.Lat}" +
+             $"\nLon: {widok.Lon}" +
+             $"\nCzas UTC: {widok.CzasUtc}" +
+             $"\nŚcieżka PNG: {widok.SciezkaPng}");
         }
         catch (Exception ex)
         {
