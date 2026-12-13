@@ -10,6 +10,7 @@ public class SkyBuilder : MonoBehaviour
     public double latitude = 52.23;
     public double longitude = 21.01;
     private DbManager dbManager;
+    public DateTime? CzasObserwacjiUtc { get; private set; }
 
     [Header("Automatyczne odœwie¿anie nieba")]
     [Min(1f)] // minimalna wartoœæ ustawiana w Inspektorze to 1s
@@ -146,5 +147,6 @@ public class SkyBuilder : MonoBehaviour
         GetComponent<StarField>().Build(widoczne.ToArray());
         var cl = FindFirstObjectByType<ConstellationLines>();
         if (cl != null) cl.Build(dbm, latitude, longitude, now);
+        CzasObserwacjiUtc = now;
     }
 }

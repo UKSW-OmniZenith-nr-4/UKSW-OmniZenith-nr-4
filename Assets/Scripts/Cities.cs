@@ -14,15 +14,17 @@ public static class City
     public static float Lon { get; private set; }
     public static string Strefa { get; private set; } = "";
     public static bool Ustawiona { get; private set; }
+    public static int? MiastoId { get; private set; }
 
     public static event Action Zmieniona;
 
-    public static void Ustaw(string nazwa, float lat, float lon, string strefa = "")
+    public static void Ustaw(string nazwa, float lat, float lon, string strefa = "", int? miastoId = null)
     {
         Nazwa = nazwa;
         Lat = lat;
         Lon = lon;
         Strefa = strefa ?? "";
+        MiastoId = miastoId;
         Ustawiona = true;
         if (Zmieniona != null) Zmieniona.Invoke();
     }
@@ -34,6 +36,7 @@ public static class City
         Ustawiona = false;
         Nazwa = "";
         Strefa = "";
+        MiastoId = null;
     }
 }
 
@@ -61,6 +64,7 @@ public class Cities : MonoBehaviour
         public float lat, lon;
         public int geonameId;
         public int kontynent;
+        public int? miastoId;
     }
 
     List<Miejsce> miejsca = new List<Miejsce>();
@@ -122,6 +126,7 @@ public class Cities : MonoBehaviour
                 lat = miasto.Lat,
                 lon = miasto.Lon,
                 geonameId = miasto.GeonameId,
+                miastoId = miasto.Id,
                 kontynent = indeksKontynentu
             });
         }
@@ -174,6 +179,7 @@ public class Cities : MonoBehaviour
                     lat = Wspolrzedne.Szerokosc,
                     lon = Wspolrzedne.Dlugosc,
                     geonameId = 0,
+                    miastoId = null,
                     kontynent = -1
                 };
         }
@@ -198,7 +204,8 @@ public class Cities : MonoBehaviour
         }
 
         biezaca = m;
-        City.Ustaw(m.nazwa, m.lat, m.lon, m.strefa);
+        City.Ustaw(m.nazwa, m.lat, m.lon, m.strefa, m.miastoId);
+        Debug.Log($"MiastoId: {City.MiastoId?.ToString() ?? "NULL"}, Lat: {City.Lat}, Lon: {City.Lon}");
 
         tekstPrzycisku.text = "Miasto: " + m.nazwa;
         for (int i = 0; i < przyciski.Length; i++)
@@ -237,6 +244,7 @@ public class Cities : MonoBehaviour
             lat = sz,
             lon = dl,
             geonameId = 0,
+            miastoId = null,
             kontynent = -1
         });
         okno.SetActive(false);
