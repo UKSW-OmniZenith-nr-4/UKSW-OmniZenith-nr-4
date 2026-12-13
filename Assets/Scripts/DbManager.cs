@@ -116,6 +116,7 @@ public class DbManager : MonoBehaviour
         Db.CreateTable<LiniaKonstelacji>();
         Db.CreateTable<OpisKultury>();
         Db.CreateTable<MetadaneKatalogGwiazd>();
+        Db.CreateTable<ZapisanyWidok>();
 
         // Import danych i aktualizacja katalogu gwiazd
         string sa = Application.streamingAssetsPath;

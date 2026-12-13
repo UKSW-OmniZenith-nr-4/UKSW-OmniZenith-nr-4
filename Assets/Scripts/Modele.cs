@@ -94,3 +94,14 @@ public class WynikWeryfikacji
 
     public bool CzyPoprawny { get; set; }
 }
+
+// Metadane zapisanego widoku nieba 
+public class ZapisanyWidok
+{
+    [PrimaryKey, AutoIncrement] public int Id { get; set; }
+    [Indexed] public int? MiastoId { get; set; }
+    public double Lat { get; set; } 
+    public double Lon { get; set; }
+    public string CzasUtc { get; set; }
+    public string SciezkaPng { get; set; }
+}
