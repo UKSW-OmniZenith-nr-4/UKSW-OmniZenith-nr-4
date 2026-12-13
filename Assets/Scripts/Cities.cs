@@ -7,7 +7,6 @@ using UnityEngine;
 using UnityEngine.EventSystems;
 using UnityEngine.UI;
 
-
 public static class City
 {
     public static string Nazwa { get; private set; } = "";
@@ -33,13 +32,14 @@ public static class City
     {
         Zmieniona = null;
         Ustawiona = false;
+        Nazwa = "";
         Strefa = "";
     }
 }
 
 public class Cities : MonoBehaviour
 {
-    [Header("Wygl¹d")]
+    [Header("Wygląd")]
     public int rozmiarCzcionki = 22;
     public Color kolorAkcentu = new Color(1f, 0.82f, 0.35f);
     public Color kolorPanelu = new Color(0.05f, 0.07f, 0.12f, 0.97f);
@@ -47,9 +47,6 @@ public class Cities : MonoBehaviour
     [Header("Lokalizacja startowa (gdy nie ma zapisanego wyboru)")]
     public string domyslneMiasto = "Warsaw";
 
-    const string KluczPrefs = "lokalizacja_geonameid";
-
-    static readonly CultureInfo K = PobierzKulture();
     static readonly Color kolorWiersza = new Color(0.17f, 0.21f, 0.30f, 1f);
     static readonly Color kolorWybranego = new Color(0.50f, 0.40f, 0.12f, 1f);
 
@@ -60,10 +57,10 @@ public class Cities : MonoBehaviour
 
     class Miejsce
     {
-        public string nazwa, kraj;
-        public string strefa;
+        public string nazwa, kraj, strefa;
         public float lat, lon;
-        public int geonameId, kontynent;
+        public int geonameId;
+        public int kontynent;
     }
 
     List<Miejsce> miejsca = new List<Miejsce>();
@@ -72,7 +69,8 @@ public class Cities : MonoBehaviour
     Text tekstPrzycisku;
     GameObject okno;
     Font czcionka;
-
+    InputField poleNazwa, poleSzerokosc, poleDlugosc;
+    Text tekstBledu;
 
 
     void Start()
@@ -89,7 +87,7 @@ public class Cities : MonoBehaviour
         WczytajMiasta(dbManager);
         if (miejsca.Count == 0)
         {
-            Debug.LogWarning("Cities: ¿adne z miast nie zosta³o znalezione w bazie");
+            Debug.LogWarning("Cities: żadne z miast nie zostało znalezione w bazie");
             return;
         }
 
@@ -99,6 +97,7 @@ public class Cities : MonoBehaviour
         UstawDomyslna();
         okno.SetActive(false);
     }
+
 
     void WczytajMiasta(DbManager dbm)
     {
@@ -113,11 +112,7 @@ public class Cities : MonoBehaviour
         foreach (var miasto in wybraneMiasta)
         {
             int indeksKontynentu = Array.IndexOf(Kontynenty, miasto.Kontynent);
-
-            if (indeksKontynentu < 0)
-            {
-                continue;
-            }
+            if (indeksKontynentu < 0) continue;
 
             miejsca.Add(new Miejsce
             {
@@ -136,21 +131,16 @@ public class Cities : MonoBehaviour
             .ThenByDescending(x => x.lat)
             .ToList();
 
-        int liczbaKontynentow = miejsca
-            .Select(x => x.kontynent)
-            .Distinct()
-            .Count();
-
+        int liczbaKontynentow = miejsca.Select(x => x.kontynent).Distinct().Count();
         bool polnoc = miejsca.Any(x => x.lat > 0);
         bool poludnie = miejsca.Any(x => x.lat < 0);
 
-        Debug.Log("Cities: miasta na liœcie: " + miejsca.Count + " (kontynentów: " + liczbaKontynentow + ")" + ", pó³kula pó³nocna: " + polnoc + ", pó³kula po³udniowa: " + poludnie);
+        Debug.Log("Cities: miasta na liście: " + miejsca.Count +
+                  " (kontynentów: " + liczbaKontynentow + ")" +
+                  ", półkula północna: " + polnoc + ", półkula południowa: " + poludnie);
 
         if (miejsca.Count < 20 || liczbaKontynentow < 5 || !polnoc || !poludnie)
-        {
-            Debug.LogWarning(
-                "Cities: lista nie spe³nia wymagañ KA-03.");
-        }
+            Debug.LogWarning("Cities: lista nie spełnia wymagań KA-03.");
     }
 
     static string Normalizuj(string s)
@@ -165,12 +155,28 @@ public class Cities : MonoBehaviour
     }
 
 
+
     void UstawDomyslna()
     {
         Miejsce start = null;
 
-        int zapisane = PlayerPrefs.GetInt(KluczPrefs, 0);
-        if (zapisane != 0) start = miejsca.Find(x => x.geonameId == zapisane);
+        if (Wspolrzedne.Wczytaj())
+        {
+            start = miejsca.Find(x => Mathf.Approximately(x.lat, Wspolrzedne.Szerokosc) &&
+                                      Mathf.Approximately(x.lon, Wspolrzedne.Dlugosc));
+
+            if (start == null)
+                start = new Miejsce
+                {
+                    nazwa = Wspolrzedne.Nazwa,
+                    kraj = "",
+                    strefa = "",
+                    lat = Wspolrzedne.Szerokosc,
+                    lon = Wspolrzedne.Dlugosc,
+                    geonameId = 0,
+                    kontynent = -1
+                };
+        }
 
         if (start == null)
         {
@@ -184,18 +190,25 @@ public class Cities : MonoBehaviour
 
     void UstawLokalizacje(Miejsce m)
     {
+        if (!Wspolrzedne.Ustaw(m.nazwa, m.lat, m.lon, out string blad))
+        {
+            Debug.LogWarning("Współrzędne: " + blad);
+            if (tekstBledu != null) tekstBledu.text = blad;
+            return;
+        }
+
         biezaca = m;
         City.Ustaw(m.nazwa, m.lat, m.lon, m.strefa);
-
-        PlayerPrefs.SetInt(KluczPrefs, m.geonameId);
-        PlayerPrefs.Save();
 
         tekstPrzycisku.text = "Miasto: " + m.nazwa;
         for (int i = 0; i < przyciski.Length; i++)
             przyciski[i].GetComponent<Image>().color = (miejsca[i] == biezaca) ? kolorWybranego : kolorWiersza;
 
-        Debug.Log("Wybrano lokalizacjê: " + m.nazwa + ", " + m.kraj + " (" + FormatWsp(m.lat, m.lon) + ")" + ", strefa czasowa: " + City.Strefa);
-    } 
+        Debug.Log("Wybrano lokalizację: " + m.nazwa +
+                  (string.IsNullOrEmpty(m.kraj) ? "" : ", " + m.kraj) +
+                  " (" + Wspolrzedne.Format(m.lat, m.lon) + ")" +
+                  (string.IsNullOrEmpty(m.strefa) ? "" : ", strefa czasowa: " + m.strefa));
+    }
 
     void Wybierz(Miejsce m)
     {
@@ -203,22 +216,51 @@ public class Cities : MonoBehaviour
         okno.SetActive(false);
     }
 
+    void UstawWlasna()
+    {
+        if (!Wspolrzedne.CzyLiczba(poleSzerokosc.text, poleDlugosc.text,
+                                   out float sz, out float dl, out string blad))
+        {
+            tekstBledu.text = blad;
+            return;
+        }
+
+        string nazwa = poleNazwa.text.Trim();
+        if (nazwa.Length == 0) nazwa = Wspolrzedne.Format(sz, dl);
+
+        tekstBledu.text = "";
+        UstawLokalizacje(new Miejsce
+        {
+            nazwa = nazwa,
+            kraj = "",
+            strefa = "",
+            lat = sz,
+            lon = dl,
+            geonameId = 0,
+            kontynent = -1
+        });
+        okno.SetActive(false);
+    }
+
     public void Przelacz()
     {
-        if (okno != null) okno.SetActive(!okno.activeSelf);
+        if (okno == null) return;
+        bool pokaz = !okno.activeSelf;
+        okno.SetActive(pokaz);
+
+        if (pokaz && Wspolrzedne.Ustawione)
+        {
+            poleNazwa.text = "";
+            poleSzerokosc.text = Wspolrzedne.Szerokosc.ToString("0.####", CultureInfo.InvariantCulture);
+            poleDlugosc.text = Wspolrzedne.Dlugosc.ToString("0.####", CultureInfo.InvariantCulture);
+            tekstBledu.text = "";
+        }
     }
 
     void Zamknij()
     {
         if (okno != null) okno.SetActive(false);
     }
-
-    static string FormatWsp(float lat, float lon)
-    {
-        return Mathf.Abs(lat).ToString("0.0", K) + "° " + (lat >= 0f ? "N" : "S") + "  " +
-               Mathf.Abs(lon).ToString("0.0", K) + "° " + (lon >= 0f ? "E" : "W");
-    }
-
 
 
     void ZapewnijEventSystem()
@@ -234,7 +276,7 @@ public class Cities : MonoBehaviour
 #endif
     }
 
-    Canvas NowyCanvas(string nazwa, int kolejnosc)
+    Canvas Canvas(string nazwa, int kolejnosc)
     {
         var o = new GameObject(nazwa);
         var canvas = o.AddComponent<Canvas>();
@@ -250,14 +292,14 @@ public class Cities : MonoBehaviour
 
     void ZbudujOkno()
     {
-        var canvas = NowyCanvas("CityCanvas", 21);
+        var canvas = Canvas("CityCanvas", 21);
 
         var pojemnik = new GameObject("Okno", typeof(RectTransform));
         pojemnik.transform.SetParent(canvas.transform, false);
         Rozciagnij((RectTransform)pojemnik.transform, 0, 0, 0, 0);
         okno = pojemnik;
 
-        var tlo = NowyObraz("Tlo", pojemnik.transform, new Color(0f, 0f, 0f, 0.45f));
+        var tlo = Obraz("Tlo", pojemnik.transform, new Color(0f, 0f, 0f, 0.45f));
         Rozciagnij(tlo.rectTransform, 0, 0, 0, 0);
         var przyciskTla = tlo.gameObject.AddComponent<Button>();
         przyciskTla.transition = Selectable.Transition.None;
@@ -265,25 +307,25 @@ public class Cities : MonoBehaviour
 
         const int kolumny = 3;
         int wiersze = Mathf.CeilToInt(miejsca.Count / (float)kolumny);
-        float wysokosc = 74f + wiersze * 58f + 14f;
+        float wysokosc = 74f + wiersze * 58f + 140f;
 
-        var panel = NowyObraz("Panel", pojemnik.transform, kolorPanelu);
+        var panel = Obraz("Panel", pojemnik.transform, kolorPanelu);
         var prt = panel.rectTransform;
         prt.anchorMin = prt.anchorMax = prt.pivot = new Vector2(0.5f, 0.5f);
         prt.anchoredPosition = new Vector2(0f, 25f);
         prt.sizeDelta = new Vector2(1100f, wysokosc);
 
-        var tytul = NowyTekst("Tytul", panel.transform, "Wybierz lokalizacjê", 34, TextAnchor.MiddleLeft, kolorAkcentu);
+        var tytul = Tekst("Tytul", panel.transform, "Wybierz lokalizację", 34, TextAnchor.MiddleLeft, kolorAkcentu);
         tytul.fontStyle = FontStyle.Bold;
         Ustaw(tytul.rectTransform, 24, 14, 520, 44);
 
         int liczbaKontynentow = miejsca.Select(x => x.kontynent).Distinct().Count();
-        var info = NowyTekst("Info", panel.transform,
+        var info = Tekst("Info", panel.transform,
             miejsca.Count + " miast, " + liczbaKontynentow + " kontynentów",
             20, TextAnchor.MiddleRight, new Color(0.7f, 0.77f, 0.9f));
         Ustaw(info.rectTransform, 560, 14, 370, 44);
 
-        var zamknij = NowyPrzycisk("Zamknij", panel.transform, "Zamknij", Zamknij);
+        var zamknij = Przycisk("Zamknij", panel.transform, "Zamknij", Zamknij);
         Ustaw((RectTransform)zamknij.transform, 950, 14, 126, 44);
 
         przyciski = new Button[miejsca.Count];
@@ -293,23 +335,52 @@ public class Cities : MonoBehaviour
             int kol = i / wiersze;
             int wie = i % wiersze;
 
-            var b = NowyPrzycisk("Miasto" + i, panel.transform, null, () => Wybierz(m));
+            var b = Przycisk("Miasto" + i, panel.transform, null, () => Wybierz(m));
             Ustaw((RectTransform)b.transform, 24 + kol * 356, 74 + wie * 58, 336, 56);
 
             string nazwa = m.nazwa + (string.IsNullOrEmpty(m.kraj) ? "" : ", " + m.kraj);
-            var t1 = NowyTekst("Nazwa", b.transform, nazwa, 22, TextAnchor.MiddleLeft, Color.white);
+            var t1 = Tekst("Nazwa", b.transform, nazwa, 22, TextAnchor.MiddleLeft, Color.white);
             t1.resizeTextForBestFit = true;
             t1.resizeTextMinSize = 13;
             t1.resizeTextMaxSize = 22;
             Ustaw(t1.rectTransform, 12, 3, 316, 28);
 
-            var t2 = NowyTekst("Wspolrzedne", b.transform,
-                Kontynenty[m.kontynent] + "  ·  " + FormatWsp(m.lat, m.lon),
+            var t2 = Tekst("Wspolrzedne", b.transform,
+                Kontynenty[m.kontynent] + "  ·  " + Wspolrzedne.Format(m.lat, m.lon),
                 16, TextAnchor.MiddleLeft, new Color(0.75f, 0.82f, 0.95f));
+            t2.resizeTextForBestFit = true;
+            t2.resizeTextMinSize = 11;
+            t2.resizeTextMaxSize = 16;
             Ustaw(t2.rectTransform, 12, 31, 316, 22);
 
             przyciski[i] = b;
         }
+
+        float yWlasna = 74f + wiersze * 58f;
+
+        var linia = Obraz("Linia", panel.transform, new Color(1f, 1f, 1f, 0.15f));
+        linia.raycastTarget = false;
+        Ustaw(linia.rectTransform, 24, yWlasna, 1052, 2);
+
+        var etykieta = Tekst("EtykietaWlasna", panel.transform,
+            "Własna lokalizacja: współrzędne w stopniach, np. 52.23 i 21.01 (północ i wschód dodatnie, południe i zachód ujemne)",
+            19, TextAnchor.MiddleLeft, new Color(0.7f, 0.77f, 0.9f));
+        Ustaw(etykieta.rectTransform, 24, yWlasna + 8, 1052, 30);
+
+        poleNazwa = StworzPole(panel.transform, "Nazwa (opcjonalnie)");
+        Ustaw((RectTransform)poleNazwa.transform, 24, yWlasna + 44, 300, 44);
+
+        poleSzerokosc = StworzPole(panel.transform, "Szerokość");
+        Ustaw((RectTransform)poleSzerokosc.transform, 336, yWlasna + 44, 210, 44);
+
+        poleDlugosc = StworzPole(panel.transform, "Długość");
+        Ustaw((RectTransform)poleDlugosc.transform, 558, yWlasna + 44, 210, 44);
+
+        var ustaw = Przycisk("UstawWlasna", panel.transform, "Ustaw", UstawWlasna);
+        Ustaw((RectTransform)ustaw.transform, 780, yWlasna + 44, 150, 44);
+
+        tekstBledu = Tekst("Blad", panel.transform, "", 18, TextAnchor.MiddleLeft, new Color(1f, 0.5f, 0.45f));
+        Ustaw(tekstBledu.rectTransform, 24, yWlasna + 96, 1052, 28);
     }
 
     void ZbudujPrzycisk()
@@ -325,10 +396,10 @@ public class Cities : MonoBehaviour
         }
         else
         {
-            rodzic = NowyCanvas("CityPrzyciskCanvas", 10).transform;
+            rodzic = Canvas("CityPrzyciskCanvas", 10).transform;
         }
 
-        var b = NowyPrzycisk("PrzyciskLokalizacji", rodzic, "City", Przelacz);
+        var b = Przycisk("PrzyciskLokalizacji", rodzic, "City", Przelacz);
         var rt = (RectTransform)b.transform;
         Vector2 kotwica = naPasku ? new Vector2(0f, 0.5f) : new Vector2(0f, 0f);
         rt.anchorMin = rt.anchorMax = rt.pivot = kotwica;
@@ -341,8 +412,29 @@ public class Cities : MonoBehaviour
         tekstPrzycisku.resizeTextMaxSize = 30;
     }
 
+    InputField StworzPole(Transform rodzic, string podpowiedz)
+    {
+        var tlo = Obraz("Pole", rodzic, new Color(1f, 1f, 1f, 0.12f));
 
-    Image NowyObraz(string nazwa, Transform rodzic, Color kolor)
+        var tekst = Tekst("Tekst", tlo.transform, "", rozmiarCzcionki, TextAnchor.MiddleLeft, Color.white);
+        tekst.supportRichText = false;
+        Rozciagnij(tekst.rectTransform, 12, 0, 12, 0);
+
+        var p = Tekst("Podpowiedz", tlo.transform, podpowiedz, rozmiarCzcionki - 3,
+            TextAnchor.MiddleLeft, new Color(1f, 1f, 1f, 0.45f));
+        p.fontStyle = FontStyle.Italic;
+        Rozciagnij(p.rectTransform, 12, 0, 12, 0);
+
+        var pole = tlo.gameObject.AddComponent<InputField>();
+        pole.targetGraphic = tlo;
+        pole.textComponent = tekst;
+        pole.placeholder = p;
+        pole.onValueChanged.AddListener(_ => { if (tekstBledu != null) tekstBledu.text = ""; });
+        return pole;
+    }
+
+
+    Image Obraz(string nazwa, Transform rodzic, Color kolor)
     {
         var o = new GameObject(nazwa, typeof(RectTransform), typeof(Image));
         o.transform.SetParent(rodzic, false);
@@ -351,7 +443,7 @@ public class Cities : MonoBehaviour
         return img;
     }
 
-    Text NowyTekst(string nazwa, Transform rodzic, string tresc, int rozmiar, TextAnchor wyrownanie, Color kolor)
+    Text Tekst(string nazwa, Transform rodzic, string tresc, int rozmiar, TextAnchor wyrownanie, Color kolor)
     {
         var o = new GameObject(nazwa, typeof(RectTransform), typeof(Text));
         o.transform.SetParent(rodzic, false);
@@ -367,9 +459,9 @@ public class Cities : MonoBehaviour
         return t;
     }
 
-    Button NowyPrzycisk(string nazwa, Transform rodzic, string napis, UnityEngine.Events.UnityAction akcja)
+    Button Przycisk(string nazwa, Transform rodzic, string napis, UnityEngine.Events.UnityAction akcja)
     {
-        var img = NowyObraz(nazwa, rodzic, kolorWiersza);
+        var img = Obraz(nazwa, rodzic, kolorWiersza);
         var b = img.gameObject.AddComponent<Button>();
         b.targetGraphic = img;
 
@@ -384,7 +476,7 @@ public class Cities : MonoBehaviour
 
         if (napis != null)
         {
-            var t = NowyTekst("Napis", img.transform, napis, rozmiarCzcionki, TextAnchor.MiddleCenter, Color.white);
+            var t = Tekst("Napis", img.transform, napis, rozmiarCzcionki, TextAnchor.MiddleCenter, Color.white);
             Rozciagnij(t.rectTransform, 8, 0, 8, 0);
         }
         return b;
@@ -404,11 +496,5 @@ public class Cities : MonoBehaviour
         rt.anchorMax = Vector2.one;
         rt.offsetMin = new Vector2(lewo, dol);
         rt.offsetMax = new Vector2(-prawo, -gora);
-    }
-
-    static CultureInfo PobierzKulture()
-    {
-        try { return new CultureInfo("pl-PL"); }
-        catch (Exception) { return CultureInfo.InvariantCulture; }
     }
 }

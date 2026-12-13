@@ -19,6 +19,7 @@ public class SkyBuilder : MonoBehaviour
     void Awake()
     {
         GetComponent<StarField>().useRandomTest = false;
+        Wspolrzedne.Wczytaj();
     }
 
     void Start()
@@ -57,12 +58,12 @@ public class SkyBuilder : MonoBehaviour
 
     void OnEnable()
     {
-        City.Zmieniona += PrzeliczNiebo;
+        Wspolrzedne.Zmienione += PrzeliczNiebo;
     }
 
     void OnDisable()
     {
-        City.Zmieniona -= PrzeliczNiebo;    
+        Wspolrzedne.Zmienione -= PrzeliczNiebo;
     }
 
     void OnDestroy()
@@ -94,11 +95,11 @@ public class SkyBuilder : MonoBehaviour
 
         czasDoOdswiezania = Mathf.Max(1f, interwalOdswiezania);
 
-        if (City.Ustawiona)
+        if (Wspolrzedne.Ustawione)
         {
-            miasto = City.Nazwa;
-            latitude = City.Lat;
-            longitude = City.Lon;
+            miasto = Wspolrzedne.Nazwa;
+            latitude = Wspolrzedne.Szerokosc;
+            longitude = Wspolrzedne.Dlugosc;
         }
         else
         {
