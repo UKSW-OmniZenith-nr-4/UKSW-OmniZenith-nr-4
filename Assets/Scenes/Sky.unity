@@ -1473,6 +1473,51 @@ Transform:
   m_Children: []
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!1 &774085915
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 774085916}
+  - component: {fileID: 774085917}
+  m_Layer: 0
+  m_Name: ZapisywanieWidokow
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &774085916
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 774085915}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 5.96668, y: 2.74717, z: -7.8897}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 0}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &774085917
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 774085915}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: c9238b73293929e4e90141d9933142de, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::ZapisywanieWidokow
+  kamera: {fileID: 961739752}
 --- !u!1 &879223777
 GameObject:
   m_ObjectHideFlags: 0
@@ -3802,6 +3847,7 @@ MonoBehaviour:
   catalogOn: {fileID: 21300000, guid: 4ced5e6005539be4abe2f3db121ad69f, type: 3}
   catalogOff: {fileID: 0}
   verificationIcon: {fileID: 21300000, guid: e2357482638ffbf4881dc7927a2c2404, type: 3}
+  saveViewIcon: {fileID: 21300000, guid: 896d41b97e00a7243a326d9654c910ec, type: 3}
   citySprite: {fileID: 0}
   clockSprite: {fileID: 0}
   clockSize: {x: 560, y: 64}
@@ -3967,3 +4013,4 @@ SceneRoots:
   - {fileID: 1978568327}
   - {fileID: 190674938}
   - {fileID: 184028074}
+  - {fileID: 774085916}
