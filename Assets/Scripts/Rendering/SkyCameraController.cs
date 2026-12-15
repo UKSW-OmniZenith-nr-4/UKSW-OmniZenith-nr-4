@@ -10,6 +10,7 @@ public class SkyCameraController : MonoBehaviour
     public float zoomStep = 5f;
     public float keyboardSpeed = 45f;
     Camera cam;
+    private GaleriaWidokow galeriaWidokow;
 
     void Start()
     {
@@ -17,6 +18,7 @@ public class SkyCameraController : MonoBehaviour
         Vector3 e = transform.eulerAngles;
         yaw = e.y;
         pitch = e.x > 180f ? e.x - 360f : e.x;
+        galeriaWidokow = FindAnyObjectByType<GaleriaWidokow>();
     }
 
     void ObrocKamere(float zmianaYaw, float zmianaPitch)
@@ -68,7 +70,7 @@ public class SkyCameraController : MonoBehaviour
 
     void Update()
     {
-        if (ZamykanieAplikacji.CzyOtwarte)
+        if (ZamykanieAplikacji.CzyOtwarte || (galeriaWidokow != null && galeriaWidokow.CzyOtwarta))
             return;
 
         ObsluzKlawiature();

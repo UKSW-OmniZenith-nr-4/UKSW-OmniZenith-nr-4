@@ -99,7 +99,7 @@ public class OdczytywanieWidokow : MonoBehaviour
         if (miasto != null && !string.IsNullOrWhiteSpace(miasto.Strefa) && StrefyCzasowe.SprobujPobrac(miasto.Strefa, out TimeZoneInfo strefaMiasta))
         {
             DateTime czasLokalny = TimeZoneInfo.ConvertTimeFromUtc(czasUtc, strefaMiasta);
-            return $"{czasLokalny:dd.MM.yyyy HH:mm:ss} (czas lokalny)";
+            return $"{czasLokalny:dd.MM.yyyy HH:mm:ss}";
         }
 
         return $"{czasUtc:dd.MM.yyyy HH:mm:ss} UTC";
