@@ -3936,6 +3936,7 @@ MonoBehaviour:
   catalogOff: {fileID: 0}
   verificationIcon: {fileID: 21300000, guid: e2357482638ffbf4881dc7927a2c2404, type: 3}
   saveViewIcon: {fileID: 21300000, guid: 896d41b97e00a7243a326d9654c910ec, type: 3}
+  galleryIcon: {fileID: 21300000, guid: 96fabfaa38889024f8e894f92e63cc22, type: 3}
   citySprite: {fileID: 0}
   clockSprite: {fileID: 0}
   clockSize: {x: 560, y: 64}
