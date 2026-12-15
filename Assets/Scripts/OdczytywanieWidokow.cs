@@ -2,6 +2,7 @@
 using System.Collections.Generic;
 using UnityEngine;
 using System.IO;
+using System.Globalization;
 
 public class OdczytywanieWidokow : MonoBehaviour
 {
@@ -58,16 +59,64 @@ public class OdczytywanieWidokow : MonoBehaviour
         }
     }
 
+    public Miasto PobierzMiasto(ZapisanyWidok widok)
+    {
+        if (widok == null || !widok.MiastoId.HasValue)
+            return null;
+
+        if (dbManager == null || dbManager.Db == null || !dbManager.KatalogGotowy)
+            throw new InvalidOperationException("Baza danych nie jest gotowa.");
+
+        return dbManager.Db.Find<Miasto>(widok.MiastoId.Value);
+    }
+
+    public string FormatujLokalizacje(ZapisanyWidok widok)
+    {
+        if (widok == null)
+            return "Lokalizacja niedostępna";
+
+        Miasto miasto = PobierzMiasto(widok);
+
+        if (miasto != null && !string.IsNullOrWhiteSpace(miasto.Nazwa))
+            return miasto.Nazwa;
+
+        string kierunekLat = widok.Lat >= 0 ? "N" : "S";
+        string kierunekLon = widok.Lon >= 0 ? "E" : "W";
+
+        return $"{Math.Abs(widok.Lat):F2}° {kierunekLat}, {Math.Abs(widok.Lon):F2}° {kierunekLon}";
+    }
+
+    public string FormatujCzasObserwacji(ZapisanyWidok widok)
+    {
+        if (widok == null || !DateTime.TryParseExact(widok.CzasUtc, "O", CultureInfo.InvariantCulture, DateTimeStyles.RoundtripKind, out DateTime czasUtc))
+            return "Data i godzina niedostępne";
+
+        if (czasUtc.Kind != DateTimeKind.Utc)
+            return "Data i godzina niedostępne";
+
+        Miasto miasto = PobierzMiasto(widok);
+
+        if (miasto != null && !string.IsNullOrWhiteSpace(miasto.Strefa) && StrefyCzasowe.SprobujPobrac(miasto.Strefa, out TimeZoneInfo strefaMiasta))
+        {
+            DateTime czasLokalny = TimeZoneInfo.ConvertTimeFromUtc(czasUtc, strefaMiasta);
+            return $"{czasLokalny:dd.MM.yyyy HH:mm:ss} (czas lokalny)";
+        }
+
+        return $"{czasUtc:dd.MM.yyyy HH:mm:ss} UTC";
+    }
+
     [ContextMenu("Test odczytu widoków")]
     private void TestOdczytuWidokow()
     {
         try
         {
             List<ZapisanyWidok> widoki = PobierzZapisaneWidoki();
+
             Debug.Log($"Liczba zapisanych widoków: {widoki.Count}");
+
             foreach (ZapisanyWidok widok in widoki)
             {
-                Debug.Log($"Id: {widok.Id}, MiastoId: {widok.MiastoId?.ToString() ?? "NULL"}, Lat: {widok.Lat}, Lon: {widok.Lon}, Czas UTC: {widok.CzasUtc}, PNG: {widok.SciezkaPng}");
+                Debug.Log($"Id: {widok.Id}, Lokalizacja: {FormatujLokalizacje(widok)}, Czas obserwacji: {FormatujCzasObserwacji(widok)}");
             }
         }
         catch (Exception ex)
