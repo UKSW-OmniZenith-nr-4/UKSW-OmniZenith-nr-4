@@ -24,6 +24,7 @@ public class BottomButtons : MonoBehaviour
     public Sprite catalogOff;
     public Sprite verificationIcon;
     public Sprite saveViewIcon;
+    public Sprite galleryIcon;
 
     [Header("Tla (puste = bez zmian)")]
     public Sprite citySprite;                          // tlo przycisku miasta
@@ -38,13 +39,14 @@ public class BottomButtons : MonoBehaviour
     GameObject trees;
     ConstellationLines cl;
 
-    Image treesBg, linesBg, namesBg, starsBg, verificationBg, saveViewBg;
-    Text treesTxt, linesTxt, namesTxt, starsTxt, verificationTxt, saveViewTxt;
+    Image treesBg, linesBg, namesBg, starsBg, verificationBg, saveViewBg, galleryBg;
+    Text treesTxt, linesTxt, namesTxt, starsTxt, verificationTxt, saveViewTxt, galleryTxt;
     KatalogGwiazd catalog;
     GameObject oldCatalogButton;
     System.Reflection.FieldInfo panelField;
     PanelWeryfikacji verification;
     ZapisywanieWidokow zapisywanieWidokow;
+    GaleriaWidokow galeriaWidokow;
     GameObject saveMessagePanel;
     Text saveMessageText;
     Coroutine saveMessageCoroutine;
@@ -53,6 +55,7 @@ public class BottomButtons : MonoBehaviour
     {
         font = UiFont.Get();
         zapisywanieWidokow = FindAnyObjectByType<ZapisywanieWidokow>();
+        galeriaWidokow = FindAnyObjectByType<GaleriaWidokow>();
 
         verification = FindFirstObjectByType<PanelWeryfikacji>();
 
@@ -93,12 +96,13 @@ public class BottomButtons : MonoBehaviour
             canvasRoot.gameObject.AddComponent<GraphicRaycaster>();
 
         float step = size + spacing;
-        treesBg = MakeButton("BtnTrees", parent, -2.5f * step, out treesTxt, ToggleTrees);
-        linesBg = MakeButton("BtnLines", parent, -1.5f * step, out linesTxt, ToggleLines);
-        namesBg = MakeButton("BtnNames", parent, -0.5f * step, out namesTxt, ToggleNames);
-        starsBg = MakeButton("BtnStars", parent, 0.5f * step, out starsTxt, ToggleCatalog);
-        verificationBg = MakeButton("BtnVerification", parent, 1.5f * step, out verificationTxt, ToggleVerification);
-        saveViewBg = MakeButton("BtnSaveView", parent, 2.5f * step, out saveViewTxt, SaveView);
+        treesBg = MakeButton("BtnTrees", parent, -3f * step, out treesTxt, ToggleTrees);
+        linesBg = MakeButton("BtnLines", parent, -2f * step, out linesTxt, ToggleLines);
+        namesBg = MakeButton("BtnNames", parent, -1f * step, out namesTxt, ToggleNames);
+        starsBg = MakeButton("BtnStars", parent, 0f * step, out starsTxt, ToggleCatalog);
+        verificationBg = MakeButton("BtnVerification", parent, 1f * step, out verificationTxt, ToggleVerification);
+        saveViewBg = MakeButton("BtnSaveView", parent, 2f * step, out saveViewTxt, SaveView);
+        galleryBg = MakeButton("BtnGallery", parent, 3f * step, out galleryTxt, ToggleGallery);
         CreateSaveMessage(parent);
 
         Refresh();
@@ -154,6 +158,14 @@ public class BottomButtons : MonoBehaviour
             ShowSaveMessage("Nie uda³o siê zapisaæ widoku.", false);
             Debug.LogError($"Wyst¹pi³ b³¹d podczas zapisywania widoku: {ex.Message}");
         }
+        if (galeriaWidokow != null && galeriaWidokow.CzyOtwarta)
+            galeriaWidokow.OdswiezGalerie();
+    }
+
+    void ToggleGallery()
+    {
+        if (galeriaWidokow != null)
+            galeriaWidokow.Przelacz();
     }
 
     bool CatalogOpen()
@@ -227,6 +239,8 @@ public class BottomButtons : MonoBehaviour
         Apply(verificationBg, verificationTxt, true, verificationIcon, verificationIcon, "Weryfikacja");
 
         Apply(saveViewBg, saveViewTxt, false, saveViewIcon, saveViewIcon, "Zapisz");
+        
+        Apply(galleryBg, galleryTxt, false, galleryIcon, galleryIcon, "Galeria");
     }
 
     // With icons: show the sprite (no tint, no text). Without: coloured button with text.
