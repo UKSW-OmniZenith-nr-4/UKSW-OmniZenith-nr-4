@@ -99,6 +99,18 @@ public class BodySprites : MonoBehaviour
                     if (o != null && o.name == n.name) n.texture = o.texture;
     }
 
+    // Moon and planets get this opacity (day sky). The Sun always stays fully visible.
+    public static void UstawPrzezroczystosc(float opacity)
+    {
+        if (instance == null) return;
+        foreach (var e in instance.entries)
+        {
+            if (e == null || e.mat == null) continue;
+            bool sun = string.Equals(e.name, "Sun", StringComparison.OrdinalIgnoreCase);
+            e.mat.SetFloat("_Opacity", sun ? 1f : opacity);
+        }
+    }
+
     public static void WyczyscPozycje()
     {
         if (instance == null)

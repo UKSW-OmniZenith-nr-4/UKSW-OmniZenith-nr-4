@@ -12,10 +12,10 @@ public class SkyBuilder : MonoBehaviour
     private DbManager dbManager;
     public DateTime? CzasObserwacjiUtc { get; private set; }
 
-    [Header("Automatyczne odœwie¿anie nieba")]
-    [Min(1f)] // minimalna wartoœæ ustawiana w Inspektorze to 1s
+    [Header("Automatyczne odï¿½wieï¿½anie nieba")]
+    [Min(1f)] // minimalna wartoï¿½ï¿½ ustawiana w Inspektorze to 1s
     public float interwalOdswiezania = 10f; // co ile sekund bedzie przeliczane niebo
-    private float czasDoOdswiezania; // czas pozosta³y do kolejnego przeliczenia nieba
+    private float czasDoOdswiezania; // czas pozostaï¿½y do kolejnego przeliczenia nieba
 
     void Awake()
     {
@@ -32,7 +32,7 @@ public class SkyBuilder : MonoBehaviour
             return;
         }
 
-        // Oczekiwanie na gotowoœæ katalogu gwiazd 
+        // Oczekiwanie na gotowoï¿½ï¿½ katalogu gwiazd 
         if (dbManager.KatalogGotowy)
         {
             PrzeliczNiebo();
@@ -88,7 +88,7 @@ public class SkyBuilder : MonoBehaviour
             Debug.LogError("SkyBuilder: brak DbManager w scenie");
             return;
         }
-        // Nie przeliczamy nieba przed zakoñczeniem wczytywania katalogu 
+        // Nie przeliczamy nieba przed zakoï¿½czeniem wczytywania katalogu 
         if (!dbm.KatalogGotowy)
         {
             return;
@@ -143,6 +143,8 @@ public class SkyBuilder : MonoBehaviour
             });
         }
         SolarSystemObjects.AddBodies(widoczne, now, latitude, longitude);
+        PozycjeObiektow.ObliczPozycjeSlonca(now, latitude, longitude, out double wysokoscSlonca, out double azymutSlonca);
+        DaySky.UstawSlonce(wysokoscSlonca, azymutSlonca);
         Debug.Log($"SkyBuilder: gwiazd w bazie {gwiazdy.Count}, nad horyzontem {widoczne.Count}");
         GetComponent<StarField>().Build(widoczne.ToArray());
         var cl = FindFirstObjectByType<ConstellationLines>();
