@@ -77,6 +77,20 @@ public class StarField : MonoBehaviour
         return c;
     }
 
+    Material starMat;
+
+    // 0..1; used by DaySky (stars are semi-transparent during the day)
+    public void UstawPrzezroczystosc(float opacity)
+    {
+        if (starMat == null)
+        {
+            var mr = GetComponent<MeshRenderer>();
+            if (mr == null) return;
+            starMat = mr.material;
+        }
+        starMat.SetFloat("_Opacity", opacity);
+    }
+
     public void Build(IList<StarVisual> stars)
     {
         int n = stars.Count;
