@@ -1956,6 +1956,7 @@ GameObject:
   m_Component:
   - component: {fileID: 966988943}
   - component: {fileID: 966988942}
+  - component: {fileID: 966988944}
   m_Layer: 0
   m_Name: Clock
   m_TagString: Untagged
@@ -1994,6 +1995,18 @@ Transform:
   m_Children: []
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &966988944
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 966988941}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 435fe421cb4df9f42ad787c51cc52e23, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::TimePanel
 --- !u!1 &983943672
 GameObject:
   m_ObjectHideFlags: 0
@@ -3939,6 +3952,7 @@ MonoBehaviour:
   verificationIcon: {fileID: 21300000, guid: e2357482638ffbf4881dc7927a2c2404, type: 3}
   saveViewIcon: {fileID: 21300000, guid: 896d41b97e00a7243a326d9654c910ec, type: 3}
   galleryIcon: {fileID: 21300000, guid: 96fabfaa38889024f8e894f92e63cc22, type: 3}
+  dateTimeIcon: {fileID: 0}
   citySprite: {fileID: 0}
   clockSprite: {fileID: 0}
   clockSize: {x: 560, y: 64}

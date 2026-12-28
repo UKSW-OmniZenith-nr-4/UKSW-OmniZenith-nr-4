@@ -13,14 +13,15 @@ public static class Wspolrzedne
     const string KluczNazwa = "wsp_nazwa";
     const string KluczSzerokosc = "wsp_sz";
     const string KluczDlugosc = "wsp_dl";
+    const string KluczStrefa = "wsp_strefa";
 
     public static string Nazwa { get; private set; } = "";
-    public static float Szerokosc { get; private set; } 
-    public static float Dlugosc { get; private set; } 
+    public static float Szerokosc { get; private set; }
+    public static float Dlugosc { get; private set; }
     public static bool Ustawione { get; private set; }
+    public static string Strefa { get; private set; } = "";
 
     public static event Action Zmienione;
-
 
     public static bool Sprawdz(float sz, float dl, out string blad)
     {
@@ -73,17 +74,18 @@ public static class Wspolrzedne
         return true;
     }
 
-    public static bool Ustaw(string nazwa, float sz, float dl, out string blad)
+    public static bool Ustaw(string nazwa, float sz, float dl, out string blad, string strefa = "")
     {
         if (!Sprawdz(sz, dl, out blad)) return false;
 
         Nazwa = string.IsNullOrWhiteSpace(nazwa) ? Format(sz, dl) : nazwa.Trim();
         Szerokosc = sz;
         Dlugosc = dl;
+        Strefa = strefa ?? "";
         Ustawione = true;
 
         Zapisz();
-        if (Zmienione != null) Zmienione.Invoke();
+        Zmienione?.Invoke();
         return true;
     }
 
@@ -93,6 +95,7 @@ public static class Wspolrzedne
         PlayerPrefs.SetString(KluczNazwa, Nazwa);
         PlayerPrefs.SetFloat(KluczSzerokosc, Szerokosc);
         PlayerPrefs.SetFloat(KluczDlugosc, Dlugosc);
+        PlayerPrefs.SetString(KluczStrefa, Strefa);
         PlayerPrefs.Save();
     }
 
@@ -106,13 +109,13 @@ public static class Wspolrzedne
         if (!Sprawdz(sz, dl, out _)) return false;
 
         Nazwa = PlayerPrefs.GetString(KluczNazwa, "");
+        Strefa = PlayerPrefs.GetString(KluczStrefa, "");
         Szerokosc = sz;
         Dlugosc = dl;
         Ustawione = true;
-        if (Zmienione != null) Zmienione.Invoke();
+        Zmienione?.Invoke();
         return true;
     }
-
 
     public static string Format(float sz, float dl)
     {
@@ -126,5 +129,6 @@ public static class Wspolrzedne
         Zmienione = null;
         Ustawione = false;
         Nazwa = "";
+        Strefa = "";
     }
 }

@@ -60,11 +60,13 @@ public class SkyBuilder : MonoBehaviour
     void OnEnable()
     {
         Wspolrzedne.Zmienione += PrzeliczNiebo;
+        ObservationTime.Zmienione += PrzeliczNiebo;
     }
 
     void OnDisable()
     {
         Wspolrzedne.Zmienione -= PrzeliczNiebo;
+        ObservationTime.Zmienione -= PrzeliczNiebo;
     }
 
     void OnDestroy()
@@ -77,7 +79,7 @@ public class SkyBuilder : MonoBehaviour
 
     public void PrzeliczNiebo()
     {
-        PrzeliczNiebo(DateTime.UtcNow);
+        PrzeliczNiebo(ObservationTime.Utc);
     }
 
     public void PrzeliczNiebo(DateTime now)

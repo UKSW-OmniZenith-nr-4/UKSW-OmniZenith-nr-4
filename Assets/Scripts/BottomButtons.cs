@@ -27,6 +27,7 @@ public class BottomButtons : MonoBehaviour
     public Sprite verificationIcon;
     public Sprite saveViewIcon;
     public Sprite galleryIcon;
+    public Sprite dateTimeIcon;
 
     [Header("Tla (puste = bez zmian)")]
     public Sprite citySprite;                          // tlo przycisku miasta
@@ -54,6 +55,9 @@ public class BottomButtons : MonoBehaviour
     GameObject saveMessagePanel;
     Text saveMessageText;
     Coroutine saveMessageCoroutine;
+    TimePanel timePanel;
+    Image timeBg;
+    Text timeTxt;
 
     void Start()
     {
@@ -62,6 +66,12 @@ public class BottomButtons : MonoBehaviour
         galeriaWidokow = FindAnyObjectByType<GaleriaWidokow>();
 
         verification = FindFirstObjectByType<PanelWeryfikacji>();
+
+        timePanel = FindFirstObjectByType<TimePanel>();
+        if (timePanel == null)
+            timePanel = new GameObject("PanelCzasu").AddComponent<TimePanel>();
+
+        ObservationTime.Zmienione += Refresh;
 
         if (verification == null)
         {
@@ -100,15 +110,15 @@ public class BottomButtons : MonoBehaviour
             canvasRoot.gameObject.AddComponent<GraphicRaycaster>();
 
         float step = size + spacing;
-        treesBg = MakeButton("BtnTrees", parent, -3.5f * step, out treesTxt, ToggleTrees);
-        linesBg = MakeButton("BtnLines", parent, -2.5f * step, out linesTxt, ToggleLines);
-        namesBg = MakeButton("BtnNames", parent, -1.5f * step, out namesTxt, ToggleNames);
-        daySkyBg = MakeButton("BtnDaySky", parent, -0.5f * step, out daySkyTxt, ToggleDaySky);
-        starsBg = MakeButton("BtnStars", parent, 0.5f * step, out starsTxt, ToggleCatalog);
-        verificationBg = MakeButton("BtnVerification", parent, 1.5f * step, out verificationTxt, ToggleVerification);
-        saveViewBg = MakeButton("BtnSaveView", parent, 2.5f * step, out saveViewTxt, SaveView);
-        galleryBg = MakeButton("BtnGallery", parent, 3.5f * step, out galleryTxt, ToggleGallery);
-        CreateSaveMessage(parent);
+        treesBg = MakeButton("BtnTrees", parent, -4f * step, out treesTxt, ToggleTrees);
+        linesBg = MakeButton("BtnLines", parent, -3f * step, out linesTxt, ToggleLines);
+        namesBg = MakeButton("BtnNames", parent, -2f * step, out namesTxt, ToggleNames);
+        daySkyBg = MakeButton("BtnDaySky", parent, -1f * step, out daySkyTxt, ToggleDaySky);
+        starsBg = MakeButton("BtnStars", parent, 0f, out starsTxt, ToggleCatalog);
+        verificationBg = MakeButton("BtnVerification", parent, 1f * step, out verificationTxt, ToggleVerification);
+        saveViewBg = MakeButton("BtnSaveView", parent, 2f * step, out saveViewTxt, SaveView);
+        galleryBg = MakeButton("BtnGallery", parent, 3f * step, out galleryTxt, ToggleGallery);
+        timeBg = MakeButton("BtnCzas", parent, 4f * step, out timeTxt, () => timePanel.Przelacz()); CreateSaveMessage(parent);
 
         Refresh();
     }
@@ -255,6 +265,8 @@ public class BottomButtons : MonoBehaviour
         Apply(saveViewBg, saveViewTxt, false, saveViewIcon, saveViewIcon, "Zapisz");
         
         Apply(galleryBg, galleryTxt, false, galleryIcon, galleryIcon, "Galeria");
+
+        Apply(timeBg, timeTxt, !ObservationTime.CzyBiezacy, dateTimeIcon, dateTimeIcon, "Czas");
     }
 
     // With icons: show the sprite (no tint, no text). Without: coloured button with text.
@@ -359,4 +371,6 @@ public class BottomButtons : MonoBehaviour
         rt.offsetMin = new Vector2(l, b);
         rt.offsetMax = new Vector2(-r, -t);
     }
+
+    void OnDestroy() => ObservationTime.Zmienione -= Refresh;
 }
