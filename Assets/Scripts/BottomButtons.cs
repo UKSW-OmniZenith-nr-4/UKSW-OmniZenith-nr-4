@@ -22,6 +22,8 @@ public class BottomButtons : MonoBehaviour
     public Sprite namesOff;
     public Sprite catalogOn;
     public Sprite catalogOff;
+    public Sprite daySkyOn;
+    public Sprite daySkyOff;
     public Sprite verificationIcon;
     public Sprite saveViewIcon;
     public Sprite galleryIcon;
@@ -39,6 +41,8 @@ public class BottomButtons : MonoBehaviour
     GameObject trees;
     ConstellationLines cl;
 
+    Image daySkyBg;
+    Text daySkyTxt;
     Image treesBg, linesBg, namesBg, starsBg, verificationBg, saveViewBg, galleryBg;
     Text treesTxt, linesTxt, namesTxt, starsTxt, verificationTxt, saveViewTxt, galleryTxt;
     KatalogGwiazd catalog;
@@ -96,13 +100,14 @@ public class BottomButtons : MonoBehaviour
             canvasRoot.gameObject.AddComponent<GraphicRaycaster>();
 
         float step = size + spacing;
-        treesBg = MakeButton("BtnTrees", parent, -3f * step, out treesTxt, ToggleTrees);
-        linesBg = MakeButton("BtnLines", parent, -2f * step, out linesTxt, ToggleLines);
-        namesBg = MakeButton("BtnNames", parent, -1f * step, out namesTxt, ToggleNames);
-        starsBg = MakeButton("BtnStars", parent, 0f * step, out starsTxt, ToggleCatalog);
-        verificationBg = MakeButton("BtnVerification", parent, 1f * step, out verificationTxt, ToggleVerification);
-        saveViewBg = MakeButton("BtnSaveView", parent, 2f * step, out saveViewTxt, SaveView);
-        galleryBg = MakeButton("BtnGallery", parent, 3f * step, out galleryTxt, ToggleGallery);
+        treesBg = MakeButton("BtnTrees", parent, -3.5f * step, out treesTxt, ToggleTrees);
+        linesBg = MakeButton("BtnLines", parent, -2.5f * step, out linesTxt, ToggleLines);
+        namesBg = MakeButton("BtnNames", parent, -1.5f * step, out namesTxt, ToggleNames);
+        daySkyBg = MakeButton("BtnDaySky", parent, -0.5f * step, out daySkyTxt, ToggleDaySky);
+        starsBg = MakeButton("BtnStars", parent, 0.5f * step, out starsTxt, ToggleCatalog);
+        verificationBg = MakeButton("BtnVerification", parent, 1.5f * step, out verificationTxt, ToggleVerification);
+        saveViewBg = MakeButton("BtnSaveView", parent, 2.5f * step, out saveViewTxt, SaveView);
+        galleryBg = MakeButton("BtnGallery", parent, 3.5f * step, out galleryTxt, ToggleGallery);
         CreateSaveMessage(parent);
 
         Refresh();
@@ -126,6 +131,12 @@ public class BottomButtons : MonoBehaviour
     void ToggleNames()
     {
         if (cl != null) cl.ToggleNames();
+        Refresh();
+    }
+
+    void ToggleDaySky()
+    {
+        DaySky.Przelacz();
         Refresh();
     }
 
@@ -231,6 +242,9 @@ public class BottomButtons : MonoBehaviour
 
         bool n = cl != null && cl.NamesVisible;
         Apply(namesBg, namesTxt, n, namesOn, namesOff, "Nazwy\n" + (n ? "ON" : "OFF"));
+
+        bool d = DaySky.Wlaczone;
+        Apply(daySkyBg, daySkyTxt, d, daySkyOn, daySkyOff, "Dzien\n" + (d ? "ON" : "OFF"));
 
         bool p = CatalogOpen();
         Apply(starsBg, starsTxt, p, catalogOn, catalogOff, "Katalog");

@@ -14,6 +14,7 @@ Shader "OmniZenith/BodySprite"
         _HaloPower ("Halo falloff", Range(1, 8)) = 4
         _HaloStrength ("Halo strength", Range(0, 2)) = 0.35
         _MaxLod ("Blur at detail 0 (mip level)", Float) = 3
+        _Opacity ("Opacity (used by day sky)", Range(0, 1)) = 1
     }
     SubShader
     {
@@ -45,6 +46,7 @@ Shader "OmniZenith/BodySprite"
                 float _HaloPower;
                 float _HaloStrength;
                 float _MaxLod;
+                float _Opacity;
             CBUFFER_END
 
             struct Attributes { float4 positionOS : POSITION; float2 uv : TEXCOORD0; };
@@ -96,7 +98,7 @@ Shader "OmniZenith/BodySprite"
 
                 float a = texA * _Detail;
                 float3 col = star * (1.0 - _Detail) + rgb * a;
-                return half4(col, a);
+                return half4(col * _Opacity, a * _Opacity);
             }
             ENDHLSL
         }

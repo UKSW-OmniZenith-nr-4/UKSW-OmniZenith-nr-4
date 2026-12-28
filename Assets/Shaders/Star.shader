@@ -13,7 +13,8 @@ Shader "OmniZenith/Star"
         _CoreNeutral ("Core neutral amount (0 = star colour, 1 = grey/white)", Range(0, 1)) = 0.6
         _CoreMin ("Core brightness of faintest stars", Range(0, 1)) = 0.18
         _CoreGain ("Core brightness multiplier", Range(0, 2)) = 1
-                _CoreContrast ("Core contrast between faint and bright (higher = bigger difference)", Range(0.5, 8)) = 3
+                _Opacity ("Opacity (used by day sky)", Range(0, 1)) = 1
+        _CoreContrast ("Core contrast between faint and bright (higher = bigger difference)", Range(0.5, 8)) = 3
     }
     SubShader
     {
@@ -40,6 +41,7 @@ Shader "OmniZenith/Star"
                 float _CoreMin;
                 float _CoreGain;
                 float _CoreContrast;
+                float _Opacity;
             CBUFFER_END
 
             struct Attributes { float4 positionOS : POSITION; float4 color : COLOR; float2 uv : TEXCOORD0; };
@@ -75,7 +77,7 @@ Shader "OmniZenith/Star"
                 float halo = pow(f, _HaloPower) * _HaloStrength * (0.05 + 0.95 * br * br);
                 float glow = pow(f, 1.6) * _HaloStrength * 2.0 * br * br * br * br;
 
-                half3 col = coreCol * core + hue * (halo + glow);
+                half3 col = (coreCol * core + hue * (halo + glow)) * _Opacity;
                 return half4(col, 1);
             }
             ENDHLSL
