@@ -101,7 +101,8 @@ public class ZapisywanieWidokow : MonoBehaviour
             MiastoId = City.MiastoId,
             Lat = skyBuilder.latitude,
             Lon = skyBuilder.longitude,
-            CzasUtc = skyBuilder.CzasObserwacjiUtc.Value.ToUniversalTime().ToString("O")
+            CzasUtc = skyBuilder.CzasObserwacjiUtc.Value.ToUniversalTime().ToString("O"),   // tu dodany przecinek
+            Cykle = ObservationTime.Cykle                                                   // nowa linia
         };
 
         // Zapis obrazu PNG

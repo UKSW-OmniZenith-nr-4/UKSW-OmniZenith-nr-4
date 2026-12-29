@@ -34,7 +34,11 @@ public static class Ephemeris
     // Terrestrial time (UTC + ~69 s)
     public static double JulianDateTT(DateTime utc)
     {
-        return CoordinateConverter.JulianDate(utc) + 69.0 / 86400.0;
+        double jd = CoordinateConverter.JulianDate(utc);
+        double rok = 2000.0 + (jd - 2451545.0) / 365.25;
+        double u = (rok - 1820.0) / 100.0;
+        double deltaT = (rok >= 1950 && rok <= 2050) ? 69.0 : -20.0 + 32.0 * u * u;
+        return jd + deltaT / 86400.0;
     }
 
     static void Helio(int idx, double T, out double x, out double y, out double z)

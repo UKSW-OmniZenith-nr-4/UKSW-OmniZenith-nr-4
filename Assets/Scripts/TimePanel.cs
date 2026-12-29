@@ -6,7 +6,8 @@ public class TimePanel : MonoBehaviour
 {
     GameObject canvasObj, okno;
     InputField poleData, poleGodzina;
-    Text opisStrefy, komunikat;
+    Text opisStrefy, komunikat, epoka;
+    bool pne;
 
     public bool CzyOtwarty => canvasObj != null && canvasObj.activeSelf;
 
@@ -27,25 +28,33 @@ public class TimePanel : MonoBehaviour
         if (okno == null) ZbudujOkno();
 
         var czas = ObservationTime.Lokalny;
-        poleData.text = czas.ToString("dd.MM.yyyy");
+        poleData.text = ObservationTime.DataTekst;
+        UstawEpoke(ObservationTime.CzyPne);
         poleGodzina.text = czas.ToString("HH:mm");
         opisStrefy.text = $"Czas w strefie {ObservationTime.OpisStrefy}";
         komunikat.text = "";
         canvasObj.SetActive(true);
     }
 
+    void UstawEpoke(bool v)
+    {
+        pne = v;
+        epoka.text = v ? "p.n.e." : "n.e.";
+    }
+
+    // Okno zostaje otwarte; zamyka je "Anuluj" lub przycisk na pasku
     void Zastosuj()
     {
-        if (ObservationTime.Ustaw(poleData.text, poleGodzina.text, out string blad))
-            canvasObj.SetActive(false);
-        else
-            komunikat.text = blad;
+        bool ok = ObservationTime.Ustaw(poleData.text, poleGodzina.text, pne, out string blad);
+        komunikat.color = ok ? Color.green : new Color(1f, 0.5f, 0.5f);
+        komunikat.text = ok ? "Ustawiono czas obserwacji." : blad;
+        if (ok) opisStrefy.text = $"Czas w strefie {ObservationTime.OpisStrefy}";
     }
 
     void Teraz()
     {
         ObservationTime.UstawBiezacy();
-        canvasObj.SetActive(false);
+        Otworz();
     }
 
     void ZbudujOkno()
@@ -65,6 +74,8 @@ public class TimePanel : MonoBehaviour
 
         Napis("Data (DD.MM.RRRR)", t, new Vector2(0f, 150f));
         poleData = Pole(t, new Vector2(0f, 110f));
+        epoka = Przycisk("n.e.", t, new Vector2(200f, 110f), new Vector2(90f, 42f),
+            () => UstawEpoke(!pne)).GetComponentInChildren<Text>();
         Napis("Godzina (GG:MM)", t, new Vector2(0f, 60f));
         poleGodzina = Pole(t, new Vector2(0f, 20f));
         opisStrefy = Napis("", t, new Vector2(0f, -35f));
@@ -73,7 +84,6 @@ public class TimePanel : MonoBehaviour
         komunikat.fontSize = 18;
 
         Przycisk("Zastosuj", t, new Vector2(-160f, -140f), new Vector2(140f, 45f), Zastosuj);
-        Przycisk("Teraz", t, new Vector2(0f, -140f), new Vector2(140f, 45f), Teraz);
         Przycisk("Anuluj", t, new Vector2(160f, -140f), new Vector2(140f, 45f), () => canvasObj.SetActive(false));
     }
 

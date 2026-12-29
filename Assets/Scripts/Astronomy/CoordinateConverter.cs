@@ -11,7 +11,7 @@ public static class CoordinateConverter
         if (m <= 2) { y -= 1; m += 12; }
         int a = y / 100;
         int b = 2 - a + a / 4;
-        return Math.Floor(365.25 * (y + 4716)) + Math.Floor(30.6001 * (m + 1)) + d + b - 1524.5;
+        return Math.Floor(365.25 * (y + 4716)) + Math.Floor(30.6001 * (m + 1)) + d + b - 1524.5 - ObservationTime.Cykle * 146097.0;
     }
 
     static double Norm(double deg)

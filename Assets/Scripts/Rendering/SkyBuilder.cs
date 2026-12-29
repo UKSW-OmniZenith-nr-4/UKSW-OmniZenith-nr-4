@@ -69,6 +69,7 @@ public class SkyBuilder : MonoBehaviour
         ObservationTime.Zmienione -= PrzeliczNiebo;
     }
 
+
     void OnDestroy()
     {
         if(dbManager != null)

@@ -57,7 +57,8 @@ public class Clock : MonoBehaviour
         tekstGodzina.text = $"Czas systemowy: {teraz.ToString("HH:mm:ss    dd.MM.yyyy", kultura)}";
 
         string miejsce = Wspolrzedne.Ustawione ? Wspolrzedne.Nazwa : "Czas obserwacji";
-        string czas = ObservationTime.Lokalny.ToString("HH:mm:ss   dd.MM.yyyy", kultura);
+        string czas = $"{ObservationTime.Lokalny:HH:mm:ss}   {ObservationTime.DataTekst}" +
+              (ObservationTime.CzyPne ? " p.n.e." : ""); 
         tekstData.text = $"{miejsce} ({ObservationTime.OpisStrefy}): {czas}";
     }
 
