@@ -104,4 +104,5 @@ public class ZapisanyWidok
     public double Lon { get; set; }
     public string CzasUtc { get; set; }
     public string SciezkaPng { get; set; }
+    public int Cykle { get; set; }
 }

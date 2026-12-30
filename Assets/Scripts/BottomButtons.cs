@@ -27,6 +27,7 @@ public class BottomButtons : MonoBehaviour
     public Sprite verificationIcon;
     public Sprite saveViewIcon;
     public Sprite galleryIcon;
+    public Sprite dateTimeIcon;
 
     [Header("Tla (puste = bez zmian)")]
     public Sprite citySprite;                          // tlo przycisku miasta
@@ -54,6 +55,7 @@ public class BottomButtons : MonoBehaviour
     GameObject saveMessagePanel;
     Text saveMessageText;
     Coroutine saveMessageCoroutine;
+    TimePanel timePanel;
 
     void Start()
     {
@@ -62,6 +64,12 @@ public class BottomButtons : MonoBehaviour
         galeriaWidokow = FindAnyObjectByType<GaleriaWidokow>();
 
         verification = FindFirstObjectByType<PanelWeryfikacji>();
+
+        timePanel = FindFirstObjectByType<TimePanel>();
+        if (timePanel == null)
+            timePanel = new GameObject("PanelCzasu").AddComponent<TimePanel>();
+
+        ObservationTime.Zmienione += Refresh;
 
         if (verification == null)
         {
@@ -359,4 +367,6 @@ public class BottomButtons : MonoBehaviour
         rt.offsetMin = new Vector2(l, b);
         rt.offsetMax = new Vector2(-r, -t);
     }
+
+    void OnDestroy() => ObservationTime.Zmienione -= Refresh;
 }
