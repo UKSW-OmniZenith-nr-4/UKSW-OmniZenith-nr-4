@@ -96,6 +96,19 @@ public class Clock : MonoBehaviour
 
         tekstGodzina = StworzTekst("Godzina", pasek.transform, 0f, 0.5f);
         tekstData = StworzTekst("Data", pasek.transform, 0.5f, 1f);
+
+        foreach (Text zegar in new[] { tekstGodzina, tekstData })
+        {
+            zegar.raycastTarget = true;
+            zegar.gameObject.AddComponent<Button>().onClick.AddListener(() =>
+            {
+                var panel = FindFirstObjectByType<TimePanel>();
+                if (panel != null) panel.Przelacz();
+            });
+        }
+
+        if (canvas.GetComponent<GraphicRaycaster>() == null)
+            canvasObj.AddComponent<GraphicRaycaster>();
     }
 
     Text StworzTekst(string nazwa, Transform rodzic, float dol, float gora)

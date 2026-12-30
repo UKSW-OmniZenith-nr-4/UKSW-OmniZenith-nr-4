@@ -56,8 +56,6 @@ public class BottomButtons : MonoBehaviour
     Text saveMessageText;
     Coroutine saveMessageCoroutine;
     TimePanel timePanel;
-    Image timeBg;
-    Text timeTxt;
 
     void Start()
     {
@@ -110,15 +108,15 @@ public class BottomButtons : MonoBehaviour
             canvasRoot.gameObject.AddComponent<GraphicRaycaster>();
 
         float step = size + spacing;
-        treesBg = MakeButton("BtnTrees", parent, -4f * step, out treesTxt, ToggleTrees);
-        linesBg = MakeButton("BtnLines", parent, -3f * step, out linesTxt, ToggleLines);
-        namesBg = MakeButton("BtnNames", parent, -2f * step, out namesTxt, ToggleNames);
-        daySkyBg = MakeButton("BtnDaySky", parent, -1f * step, out daySkyTxt, ToggleDaySky);
-        starsBg = MakeButton("BtnStars", parent, 0f, out starsTxt, ToggleCatalog);
-        verificationBg = MakeButton("BtnVerification", parent, 1f * step, out verificationTxt, ToggleVerification);
-        saveViewBg = MakeButton("BtnSaveView", parent, 2f * step, out saveViewTxt, SaveView);
-        galleryBg = MakeButton("BtnGallery", parent, 3f * step, out galleryTxt, ToggleGallery);
-        timeBg = MakeButton("BtnCzas", parent, 4f * step, out timeTxt, () => timePanel.Przelacz()); CreateSaveMessage(parent);
+        treesBg = MakeButton("BtnTrees", parent, -3.5f * step, out treesTxt, ToggleTrees);
+        linesBg = MakeButton("BtnLines", parent, -2.5f * step, out linesTxt, ToggleLines);
+        namesBg = MakeButton("BtnNames", parent, -1.5f * step, out namesTxt, ToggleNames);
+        daySkyBg = MakeButton("BtnDaySky", parent, -0.5f * step, out daySkyTxt, ToggleDaySky);
+        starsBg = MakeButton("BtnStars", parent, 0.5f * step, out starsTxt, ToggleCatalog);
+        verificationBg = MakeButton("BtnVerification", parent, 1.5f * step, out verificationTxt, ToggleVerification);
+        saveViewBg = MakeButton("BtnSaveView", parent, 2.5f * step, out saveViewTxt, SaveView);
+        galleryBg = MakeButton("BtnGallery", parent, 3.5f * step, out galleryTxt, ToggleGallery);
+        CreateSaveMessage(parent);
 
         Refresh();
     }
@@ -265,8 +263,6 @@ public class BottomButtons : MonoBehaviour
         Apply(saveViewBg, saveViewTxt, false, saveViewIcon, saveViewIcon, "Zapisz");
         
         Apply(galleryBg, galleryTxt, false, galleryIcon, galleryIcon, "Galeria");
-
-        Apply(timeBg, timeTxt, !ObservationTime.CzyBiezacy, dateTimeIcon, dateTimeIcon, "Czas");
     }
 
     // With icons: show the sprite (no tint, no text). Without: coloured button with text.
